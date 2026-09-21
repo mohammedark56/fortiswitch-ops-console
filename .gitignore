@@ -1,0 +1,23 @@
+# Local secrets and site data: never commit these
+config.json
+fortiswitch_creds.json
+fortiswitch_device_creds.json
+.env
+fortigate_devices.csv
+fortiswitch_serial_inventory.csv
+fortiswitch_term_settings.json
+*.db
+*.sqlite
+*.log
+troubleshoot_full_log.txt
+topology_diagram.png
+*.csv
+!*.example.csv
+
+# Python / build
+__pycache__/
+*.pyc
+build/
+dist/
+.venv/
+venv/

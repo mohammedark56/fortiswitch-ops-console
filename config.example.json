@@ -1,0 +1,13 @@
+{
+  "default_credentials": [],
+  "snmp_community": "CHANGE_ME",
+  "snmp_hosts": ["192.0.2.10", "192.0.2.20"],
+  "prtg_host": "192.0.2.10",
+  "solarwinds_host": "192.0.2.20",
+  "site_groups": ["SITE-A", "SITE-B"],
+  "topology_layout": {
+    "site-a-coresw": [400, 300],
+    "site-b-coresw": [800, 300]
+  },
+  "hostname_aliases": {}
+}
