@@ -4,6 +4,14 @@ A desktop toolkit for network engineers who run fleets of **Fortinet FortiSwitch
 
 > Built and used in production to operate a multi-site FortiSwitch/FortiGate estate. Everything site-specific (credentials, SNMP community, monitoring servers, hostnames) lives in local config files that are **not** part of this repository.
 
+## Demo
+
+
+
+https://github.com/user-attachments/assets/db25c4e1-79e9-4999-a854-22003d906470
+
+
+
 ## Features
 
 | Area | What it does |
