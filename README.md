@@ -39,7 +39,7 @@ pip install -r requirements.txt
 ## Quick start
 
 ```bash
-git clone https://github.com/<your-user>/fortiswitch-ops-console.git
+git clone https://github.com/mohammedark56/fortiswitch-ops-console.git
 cd fortiswitch-ops-console
 copy config.example.json config.json
 copy fortigate_devices.example.csv fortigate_devices.csv
