@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>Network Hotkeys</title>
+<style>
+:root{--bg:#0b1220;--card:#111b2e;--card2:#16233b;--line:#22314d;--fg:#e6edf7;--mut:#8a9bb8;--blue:#38bdf8;--green:#34d399;--red:#ef4444;--amber:#fb923c;--violet:#a78bfa;--pink:#f472b6;--rocket:#22d3ee}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100dvh;padding-bottom:calc(72px + env(safe-area-inset-bottom));overflow-x:hidden}
+header{position:sticky;top:0;z-index:20;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:10px}
+h1{font-size:17px;margin:0;flex:1;line-height:1.2}
+h1 small{display:block;font-weight:400;color:var(--mut);font-size:12px;margin-top:2px}
+.pill{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--green);padding:8px 12px;border-radius:999px;font-weight:700;font-size:12px;min-height:40px}
+.pill i{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+.pill.off{color:var(--amber)}.pill.off i{background:var(--amber);box-shadow:none}
+main{padding:12px 16px}
+.bar{display:flex;gap:8px;margin-bottom:10px}
+input,select,textarea{width:100%;background:var(--card);border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:11px 12px;font:inherit;min-height:44px}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--blue);outline-offset:0}
+button{font:inherit;color:var(--fg);border:0;border-radius:10px;min-height:44px;padding:0 14px;background:var(--card2);cursor:pointer}
+button.pri{background:#0369a1;font-weight:600}button.dng{background:#991b1b;font-weight:600}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;scrollbar-width:none}
+.chip{flex:none;min-height:36px;padding:0 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--mut);font-size:13px}
+.chip.on{background:#0c4a6e;color:#fff;border-color:var(--blue)}
+.list{display:grid;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px}
+.card.sel{outline:2px solid var(--blue)}
+.row{display:flex;align-items:center;gap:10px}
+.name{font-weight:700;flex:1;min-width:0;overflow-wrap:anywhere}
+.badge{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--card2);white-space:nowrap}
+.t-Login{color:var(--green)}.t-Command{color:var(--violet)}.t-Text{color:var(--pink)}.t-Program{color:var(--rocket)}
+.keys{display:flex;flex-wrap:wrap;gap:6px}
+kbd{font:12px ui-monospace,Consolas,monospace;color:var(--amber);background:#0b1220;border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+.det{color:var(--mut);font-size:13px;overflow-wrap:anywhere}
+.act{min-height:44px;width:100%;font-weight:600}
+.empty{color:var(--mut);text-align:center;padding:40px 0}
+nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:30}
+nav button{background:none;border-radius:0;min-height:60px;display:grid;place-items:center;gap:0;font-size:11px;color:var(--mut);padding:6px 2px}
+nav button b{font-size:20px;line-height:1}
+nav button.on{color:var(--blue)}
+.fab{width:44px;height:44px;border-radius:50%;font-size:26px;background:#0369a1;padding:0;flex:none}
+.sheet-bg{position:fixed;inset:0;background:#000a;z-index:40;display:none;align-items:flex-end}
+.sheet-bg.show{display:flex}
+.sheet{background:var(--card);width:100%;max-height:88dvh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:10px}
+.sheet h2{margin:0;font-size:17px}
+label{font-size:12px;color:var(--mut);display:grid;gap:4px}
+.secret{display:flex;gap:8px}.secret input{flex:1}
+.log{font:12px ui-monospace,Consolas,monospace;border-bottom:1px solid var(--line);padding:8px 0;color:var(--mut)}
+.log b{color:var(--fg)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));background:#065f46;color:#fff;padding:10px 16px;border-radius:999px;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+.toast.show{opacity:1}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px;margin-bottom:12px}
+.sec h3{margin:0;font-size:14px}.sec p{margin:0;color:var(--mut);font-size:13px}
+.tog{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.tog input{width:44px;min-height:0;height:24px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Network Hotkeys &amp; Text Expander<small>Tap-to-copy logins, commands &amp; snippets</small></h1>
+    <button class="fab" id="add" aria-label="Add">+</button>
+    <button class="pill" id="listen" aria-label="Toggle listening"><i></i><span>LISTENING</span></button>
+  </div>
+</header>
+<main>
+  <section id="tab-snip" class="hidden"></section>
+  <section id="tab-hot"></section>
+  <section id="tab-log" class="hidden"></section>
+  <section id="tab-set" class="hidden"></section>
+</main>
+<nav>
+  <button data-tab="snip"><b>⚡</b>Expander</button>
+  <button data-tab="hot" class="on"><b>🔑</b>Hotkeys</button>
+  <button data-tab="log"><b>📋</b>Logs</button>
+  <button data-tab="set"><b>⚙️</b>Settings</button>
+</nav>
+<div class="sheet-bg" id="bg"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ICON={Login:"🔑",Command:"⌨️",Text:"📄",Program:"🚀"};
+const SAMPLE={
+ actions:[
+  {id:1,name:"Admin Login",type:"Login",keys:["ctrl+d"],user:"admin",pass:"ChangeMe1!"},
+  {id:2,name:"PAM Login (FortiPAM)",type:"Login",keys:["ctrl+shift+l","f5"],user:"jdoe",pass:"ChangeMe2!"},
+  {id:3,name:"Diagnostic Flow Filter (10.0.0.8)",type:"Command",keys:["ctrl+alt+f","f6"],value:"diagnose debug flow filter addr 10.0.0.8"},
+  {id:4,name:"Diagnostic Flow Filter (10.0.1.30)",type:"Command",keys:["ctrl+alt+g","f7"],value:"diagnose debug flow filter addr 10.0.1.30"},
+  {id:5,name:"Type IP: 10.0.0.8",type:"Text",keys:["ctrl+alt+1"],value:"10.0.0.8"},
+  {id:6,name:"Launch Network Manager",type:"Program",keys:["ctrl+alt+n"],value:"https://example.com/netmgr"},
+  {id:7,name:"Mikrotik Login",type:"Login",keys:["ctrl+alt+y"],user:"netops",pass:"ChangeMe3!"}],
+ snippets:[
+  {id:1,trigger:":sshv",text:"get system status"},
+  {id:2,trigger:":intb",text:"get system interface physical"},
+  {id:3,trigger:":flow",text:"diagnose debug flow trace start 100"}],
+ settings:{mask:true,listening:true},logs:[]};
+let S; try{S=JSON.parse(localStorage.getItem("hk")||"null")}catch(e){} if(!S||!S.actions)S=structuredClone(SAMPLE);
+const save=()=>{try{localStorage.setItem("hk",JSON.stringify(S))}catch(e){}};
+let tab="hot",filter="",typeF="All",selMode=false,sel=new Set();
+
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("show"),1600)}
+function log(m){S.logs.unshift({t:new Date().toLocaleTimeString(),m});S.logs=S.logs.slice(0,100);save()}
+async function copy(text,label){
+  if(!S.settings.listening){toast("Paused — resume to use actions");return false}
+  try{await navigator.clipboard.writeText(text)}catch(e){const a=document.createElement("textarea");a.value=text;document.body.append(a);a.select();document.execCommand("copy");a.remove()}
+  navigator.vibrate&&navigator.vibrate(15);toast("Copied "+label);log("Copied "+label);return true}
+
+function sheet(html){$("#sheet").innerHTML=html;$("#bg").classList.add("show")}
+function closeSheet(){$("#bg").classList.remove("show")}
+$("#bg").onclick=e=>{if(e.target.id==="bg")closeSheet()};
+
+function render(){
+  for(const t of["snip","hot","log","set"])$("#tab-"+t).classList.toggle("hidden",t!==tab);
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
+  $("#add").classList.toggle("hidden",tab!=="hot"&&tab!=="snip");
+  const l=$("#listen");l.classList.toggle("off",!S.settings.listening);l.querySelector("span").textContent=S.settings.listening?"LISTENING":"PAUSED";
+  ({snip:rSnip,hot:rHot,log:rLog,set:rSet})[tab]();
+}
+
+function rHot(){
+  const q=filter.toLowerCase(),types=["All","Login","Command","Text","Program"];
+  const rows=S.actions.filter(a=>(typeF==="All"||a.type===typeF)&&(!q||[a.name,a.keys.join(" "),a.user,a.value].join(" ").toLowerCase().includes(q)));
+  $("#tab-hot").innerHTML=`<div class="bar"><input id="q" type="search" placeholder="Search name, keys, command…" value="${esc(filter)}"><button id="selbtn" class="${selMode?"pri":""}">${selMode?"Done":"Select"}</button></div>
+  <div class="chips">${types.map(t=>`<button class="chip ${t===typeF?"on":""}" data-t="${t}">${t}</button>`).join("")}</div>
+  ${selMode&&sel.size?`<button class="dng act" id="del" style="margin-bottom:10px">Delete ${sel.size} selected</button>`:""}
+  <div class="list">${rows.map(a=>`<div class="card ${sel.has(a.id)?"sel":""}" data-id="${a.id}">
+   <div class="row"><span class="name">${esc(a.name)}</span><span class="badge t-${a.type}">${ICON[a.type]} ${a.type}</span></div>
+   <div class="keys">${a.keys.map(k=>`<kbd>${esc(k)}</kbd>`).join("")}</div>
+   <div class="det">${a.type==="Login"?`User: ${esc(a.user)} | Pass: ••••••••`:esc(a.value)}</div>
+   ${selMode?"":`<button class="act pri" data-run="${a.id}">${a.type==="Program"?"▸ Run":"▸ Test"}</button>`}</div>`).join("")||'<div class="empty">No actions match</div>'}</div>`;
+  const q$=$("#q");q$.oninput=e=>{filter=e.target.value;const p=e.target.selectionStart;rHot();const n=$("#q");n.focus();n.setSelectionRange(p,p)};
+  $("#selbtn").onclick=()=>{selMode=!selMode;sel.clear();rHot()};
+  document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{typeF=c.dataset.t;rHot()});
+  document.querySelectorAll("[data-run]").forEach(b=>b.onclick=()=>runAction(+b.dataset.run));
+  if(selMode)document.querySelectorAll(".card").forEach(c=>c.onclick=()=>{const id=+c.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);rHot()});
+  const d=$("#del");if(d)d.onclick=()=>{if(confirm(`Delete ${sel.size} action(s)?`)){S.actions=S.actions.filter(a=>!sel.has(a.id));sel.clear();selMode=false;save();rHot()}};
+}
+
+function runAction(id){
+  const a=S.actions.find(x=>x.id===id);if(!a)return;
+  if(!S.settings.listening)return toast("Paused — resume to use actions");
+  if(a.type==="Login"){
+    sheet(`<h2>🔑 ${esc(a.name)}</h2><label>Username<div class="secret"><input readonly value="${esc(a.user)}"><button id="cu">Copy</button></div></label>
+    <label>Password<div class="secret"><input id="pw" readonly type="password" value="${esc(a.pass)}"><button id="sh">Show</button><button id="cp">Copy</button></div></label><button id="x">Close</button>`);
+    $("#cu").onclick=()=>copy(a.user,"username");$("#cp").onclick=()=>copy(a.pass,"password");
+    $("#sh").onclick=e=>{const p=$("#pw");p.type=p.type==="password"?"text":"password";e.target.textContent=p.type==="password"?"Show":"Hide"};
+    $("#x").onclick=closeSheet;log("Opened login: "+a.name);
+  }else if(a.type==="Program"&&/^https?:\/\//.test(a.value)){log("Run: "+a.name);window.open(a.value,"_blank","noopener")}
+  else copy(a.value,a.type==="Program"?"path (phones can't launch programs)":a.type.toLowerCase());
+}
+
+function expand(s){let o=s;for(const x of S.snippets)o=o.split(x.trigger).join(x.text);return o}
+function rSnip(){
+  $("#tab-snip").innerHTML=`<div class="sec"><h3>Try it</h3><p>Type a trigger (e.g. <kbd>:sshv</kbd>) — it expands live.</p><textarea id="try" rows="2" placeholder="Type here…"></textarea></div>
+  <div class="list">${S.snippets.map(x=>`<div class="card"><div class="row"><kbd>${esc(x.trigger)}</kbd><span class="name"></span><button data-del="${x.id}" aria-label="Delete">🗑</button></div><div class="det">${esc(x.text)}</div><button class="act pri" data-cp="${x.id}">Copy text</button></div>`).join("")||'<div class="empty">No snippets yet</div>'}</div>`;
+  const t=$("#try");t.oninput=()=>{const e=expand(t.value);if(e!==t.value){t.value=e;log("Expanded snippet")}};
+  document.querySelectorAll("[data-cp]").forEach(b=>b.onclick=()=>copy(S.snippets.find(x=>x.id==b.dataset.cp).text,"snippet"));
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{S.snippets=S.snippets.filter(x=>x.id!=b.dataset.del);save();rSnip()});
+}
+function rLog(){
+  $("#tab-log").innerHTML=`<div class="bar"><button id="clr" style="flex:1">Clear logs</button></div>`+(S.logs.map(l=>`<div class="log"><b>${esc(l.t)}</b> ${esc(l.m)}</div>`).join("")||'<div class="empty">No activity yet</div>');
+  $("#clr").onclick=()=>{S.logs=[];save();rLog()};
+}
+function rSet(){
+  $("#tab-set").innerHTML=`<div class="sec"><h3>Backup</h3><p>Data lives only in this browser. Export to move it to another device.</p>
+   <button id="exp" class="pri">Export JSON</button><button id="imp">Import JSON</button><input id="file" type="file" accept=".json" class="hidden"></div>
+  <div class="sec"><h3>Security</h3><p>Passwords are stored unencrypted in this browser's storage. Use a device lock and avoid saving production credentials on shared phones.</p></div>
+  <div class="sec"><h3>Reset</h3><button id="rst" class="dng">Reset to sample data</button></div>`;
+  $("#exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"}));a.download="hotkeys-config.json";a.click()};
+  $("#imp").onclick=()=>$("#file").click();
+  $("#file").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j.actions))throw 0;S=j;S.settings??={listening:true};S.snippets??=[];S.logs??=[];save();toast("Imported");render()}catch(x){toast("Invalid file")}};
+  $("#rst").onclick=()=>{if(confirm("Replace everything with sample data?")){S=structuredClone(SAMPLE);save();render()}};
+}
+
+function addForm(){
+  if(tab==="snip"){
+    sheet(`<h2>Add snippet</h2><label>Trigger<input id="f1" placeholder=":mytrigger" autocapitalize="off"></label><label>Replacement<textarea id="f2" rows="3"></textarea></label><button class="pri" id="ok">Save</button><button id="x">Cancel</button>`);
+    $("#x").onclick=closeSheet;$("#ok").onclick=()=>{const t=$("#f1").value.trim(),x=$("#f2").value;if(!t||!x)return toast("Fill both fields");S.snippets.push({id:Date.now(),trigger:t,text:x});save();closeSheet();render()};return}
+  sheet(`<h2>Add action</h2><label>Name<input id="f1"></label><label>Type<select id="f2">${Object.keys(ICON).map(t=>`<option>${t}</option>`).join("")}</select></label>
+  <label>Shortcut keys (reference)<input id="f3" placeholder="ctrl+alt+x" autocapitalize="off"></label>
+  <div id="dyn"></div><button class="pri" id="ok">Save</button><button id="x">Cancel</button>`);
+  const dyn=()=>{$("#dyn").innerHTML=$("#f2").value==="Login"?`<label>Username<input id="u"></label><label>Password<input id="p" type="password"></label>`:`<label>${$("#f2").value==="Command"?"Command":$("#f2").value==="Text"?"Text":"Path or URL"}<textarea id="v" rows="2"></textarea></label>`};
+  dyn();$("#f2").onchange=dyn;$("#x").onclick=closeSheet;
+  $("#ok").onclick=()=>{const name=$("#f1").value.trim(),type=$("#f2").value;if(!name)return toast("Name required");
+    const a={id:Date.now(),name,type,keys:$("#f3").value.split(/\s+or\s+|,/).map(s=>s.trim()).filter(Boolean)};
+    if(type==="Login"){a.user=$("#u").value;a.pass=$("#p").value;if(!a.user)return toast("Username required")}else{a.value=$("#v").value;if(!a.value)return toast("Value required")}
+    S.actions.push(a);save();closeSheet();render()};
+}
+
+$("#add").onclick=addForm;
+$("#listen").onclick=()=>{S.settings.listening=!S.settings.listening;save();log(S.settings.listening?"Resumed":"Paused");render()};
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();scrollTo(0,0)});
+render();
+</script>
+</body>
+</html>
