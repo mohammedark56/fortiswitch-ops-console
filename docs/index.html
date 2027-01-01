@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NetDash for FortiSwitch networks</title>
-<meta name="description" content="A live, read-only dashboard for FortiSwitch and FortiGate networks that runs on your own PC, with an AI skill to ask it questions.">
+<meta name="description" content="All the information about your FortiSwitch and FortiGate network in one place, on your own PC: inventory, map, VLANs, history and every configuration, ready to export.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='2' width='12' height='12' rx='3' fill='%23f2c21b'/%3E%3C/svg%3E">
 <style>
 :root{--plate:#e4e7eb;--plate-hi:#f3f5f7;--ink:#1a2330;--soft:#4a5667;--edge:#b4bcc7;--port:#39424f;--fibre:#f2c21b;--lit:#177a45;--dark:#c22f2f;
@@ -17,7 +17,7 @@ a{color:inherit;text-decoration-thickness:2px;text-underline-offset:4px;text-dec
 a:focus-visible,button:focus-visible,video:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .in{width:min(1080px,100% - 40px);margin-inline:auto}
 h1,h2,h3{font-family:var(--label);font-weight:600;line-height:1.08;margin:0;text-wrap:balance}
-h1{font-size:clamp(2.5rem,6.4vw,4.9rem);max-width:15ch}
+h1{font-size:clamp(2.4rem,6vw,4.6rem);max-width:17ch}
 h2{font-size:clamp(1.8rem,3.4vw,2.6rem);margin-bottom:16px}
 p{margin:0 0 16px;max-width:62ch}
 .lead{font-size:1.22rem;color:var(--soft);margin-top:22px}
@@ -63,8 +63,8 @@ footer p{max-width:80ch}
 <body>
 <main>
 <div class="hero in">
-  <h1>Know which fibre went dark, and when</h1>
-  <p class="lead">NetDash watches a FortiSwitch and FortiGate network from your own PC. It reads every switch each 15 minutes and keeps the history, so you can look up what changed instead of logging in to find out.</p>
+  <h1>Your whole network in one place, every config included</h1>
+  <p class="lead">NetDash reads every FortiSwitch and FortiGate you have and keeps what it finds: ports, VLANs, neighbours, addresses, light levels and full configurations. Search it, see it on a map, or export all of it in one file.</p>
   <div class="links"><a class="go" href="#install">Install it</a><a href="https://github.com/mohammedark56/fortiswitch-ops-console">Source on GitHub</a></div>
   <div class="ports" aria-hidden="true"><i class="up"></i><i class="bad"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i class="up"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <svg class="run" viewBox="0 0 1080 92" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M66 0 C66 70 300 20 420 46 S540 60 540 92"/></svg>
@@ -73,6 +73,13 @@ footer p{max-width:80ch}
 </div>
 
 <section class="in" id="features">
+  <h2>Export everything, configs included</h2>
+  <p>Choose what you want and download it as one file: the inventory, every device's tables, the map, the events and the full configuration of each switch and firewall. You can also download a single configuration from a device's page.</p>
+  <figure><a href="img/export.jpg"><img src="img/export.jpg" width="1600" height="800" loading="lazy" alt="The Export page with inventory, device tables, VLANs, map, findings, events and config backups selected"></a></figure>
+  <p class="under">Configurations contain encrypted passwords, so keep that file private.</p>
+</section>
+
+<section class="in">
   <h2>Follow a VLAN</h2>
   <p>Type a VLAN number and its path lights up. Pink trunks carry it, amber ones are held back by spanning tree, and red means only one end allows it. Here VLAN 30 never reaches WH-ACC-SW-03.</p>
   <figure><a href="img/vlan-path.jpg"><img src="img/vlan-path.jpg" width="1600" height="803" loading="lazy" alt="Map of six switches with the path of VLAN 30 lit, and a note that the VLAN is split into two parts"></a></figure>
