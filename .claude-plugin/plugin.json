@@ -1,0 +1,10 @@
+{
+  "name": "netdash",
+  "version": "2.0.0",
+  "description": "Ask about your FortiSwitch / FortiGate network in plain words: what is down, where a device is plugged in, what changed. Read-only, answers from your local NetDash.",
+  "author": { "name": "mohammedark56" },
+  "homepage": "https://github.com/mohammedark56/fortiswitch-ops-console",
+  "repository": "https://github.com/mohammedark56/fortiswitch-ops-console",
+  "license": "MIT",
+  "keywords": ["fortinet", "fortiswitch", "fortigate", "network", "monitoring"]
+}

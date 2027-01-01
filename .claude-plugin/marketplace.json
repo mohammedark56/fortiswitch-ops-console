@@ -1,0 +1,11 @@
+{
+  "name": "fortiswitch-ops",
+  "owner": { "name": "mohammedark56" },
+  "plugins": [
+    {
+      "name": "netdash",
+      "source": "./",
+      "description": "Ask about your FortiSwitch / FortiGate network in plain words. Read-only, answers from your local NetDash."
+    }
+  ]
+}
