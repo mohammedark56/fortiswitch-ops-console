@@ -6,9 +6,9 @@ NetDash reads every **Fortinet FortiSwitch** and FortiGate you have over SSH, wi
 
 Version 1 put the jobs you do one switch at a time into a single desktop app. Version 2 adds NetDash: the same idea, always on and in your browser.
 
-It also installs as an **AI skill**, so you can ask those questions in plain words.
+It also installs as an **AI skill**, so you can ask about your network in plain words.
 
-https://github.com/user-attachments/assets/6aa6aecd-2484-419d-9bcc-f8782e4f43df
+https://github.com/user-attachments/assets/89a74799-b0fd-4143-b65d-533e79507cb2
 
 How it works, in 79 seconds with music. Every device in it is made up. The same video is on the [project page](https://mohammedark56.github.io/fortiswitch-ops-console/).
 
