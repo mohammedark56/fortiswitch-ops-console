@@ -14,6 +14,18 @@ topology_diagram.png
 *.csv
 !*.example.csv
 
+# NetDash keeps its data outside this folder; these are here in case NETDASH_HOME points into it
+credentials.json
+poll_accounts.json*
+snmp.json
+alerts.json
+*.db-wal
+*.db-shm
+*.db.gz
+app/backups/
+app/reports/
+app/logs/
+
 # Python / build
 __pycache__/
 *.pyc

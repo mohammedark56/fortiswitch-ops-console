@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
+<title>NetDash</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='2' width='12' height='12' rx='3' fill='%235b93f0'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f4f5f7;--panel:#fff;--panel2:#f9fafb;--line:#e3e6ea;--text:#16191d;--muted:#667080;
+  --accent:#2f6fde;--accent-soft:#e6eefc;--ok:#1a8f4c;--warn:#b7791f;--bad:#c53030;
+  --core:#2f6fde;--dist:#7c4dcc;--fw:#d0582a;--access:#13917f;--ext:#9aa3ae;
+  /* Consolas first: it is in every Windows. "Cascadia Mono" comes with an app package on some PCs, and a
+     browser that has been open for a while can lose it - every value set in it then showed as boxes or nothing */
+  --mono:Consolas,"Courier New",monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1216;--panel:#171b21;--panel2:#1c2128;--line:#2a3039;--text:#e6e9ee;--muted:#8a94a3;
+  --accent:#5b93f0;--accent-soft:#1d2a40;--ok:#3cc47a;--warn:#e0a83c;--bad:#f06363;
+  --core:#5b93f0;--dist:#a07ef0;--fw:#f08050;--access:#3cc4b0;--ext:#5f6873;}}
+:root[data-theme="dark"]{
+  --bg:#0f1216;--panel:#171b21;--panel2:#1c2128;--line:#2a3039;--text:#e6e9ee;--muted:#8a94a3;
+  --accent:#5b93f0;--accent-soft:#1d2a40;--ok:#3cc47a;--warn:#e0a83c;--bad:#f06363;
+  --core:#5b93f0;--dist:#a07ef0;--fw:#f08050;--access:#3cc4b0;--ext:#5f6873;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+a{color:var(--accent);text-decoration:none}
+header{display:flex;align-items:center;gap:14px;padding:0 20px;height:54px;background:var(--panel);
+  border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{font-weight:700;letter-spacing:.2px;display:flex;align-items:center;gap:8px;flex:none;color:var(--text)}
+.brand i{width:10px;height:10px;border-radius:2px;background:var(--accent);display:inline-block}
+/* the menu shows as many pages as fit the window; the rest move into "More" (fitNav below), so no page is cut off */
+nav{display:flex;align-items:center;gap:2px;flex:1 1 0;min-width:0;overflow:hidden}
+nav a{color:var(--muted);padding:8px 10px;border-radius:6px;white-space:nowrap;flex:none}
+nav a::after{content:attr(data-t);display:block;height:0;overflow:hidden;visibility:hidden;font-weight:600}   /* holds the bold width, so the row does not shift when a page becomes active */
+nav a:hover{color:var(--text)}
+nav a.on{color:var(--text);background:var(--panel2);font-weight:600}
+.nav-more{flex:none}
+.nav-more>button{display:flex;align-items:center;gap:6px;border:0;background:none;color:var(--muted);padding:8px 10px;white-space:nowrap}
+.nav-more>button:hover{color:var(--text)}
+.nav-more>button.on{color:var(--text);background:var(--panel2);font-weight:600}
+.nav-more svg{width:10px;height:10px;transition:transform .15s}
+.nav-more>button[aria-expanded="true"] svg{transform:rotate(180deg)}
+.nav-pop{position:fixed;z-index:30;min-width:190px;display:grid;gap:1px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 34px -14px rgb(0 0 0 / .4)}
+.nav-pop[hidden]{display:none}
+.nav-pop a{padding:8px 12px}
+/* live indicator: last poll, a poll in progress, new data waiting, or the server not answering */
+.live{flex:none;display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--panel2);border-radius:99px;padding:5px 12px 5px 10px;font-size:12.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--ext);flex:none}
+.live.ok i{background:var(--ok)}.live.run i,.live.part i{background:var(--warn)}.live.err i{background:var(--bad)}.live.new i{background:var(--accent)}
+.live.new{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}.live.err{color:var(--bad)}
+@media (prefers-reduced-motion:no-preference){.live.run i{animation:livepulse 1.2s ease-in-out infinite}}
+@keyframes livepulse{50%{opacity:.3}}
+@media(max-width:1180px){.live .lt-long{display:none}}
+.poll-toggle{flex:none;border-radius:99px;padding:5px 11px;font-size:12.5px;font-weight:600;white-space:nowrap;border:1px solid color-mix(in srgb,var(--bad) 45%,var(--line));color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--panel2));cursor:pointer}
+.poll-toggle:hover{background:color-mix(in srgb,var(--bad) 18%,var(--panel2))}
+.poll-toggle.paused{border-color:color-mix(in srgb,var(--ok) 45%,var(--line));color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--panel2))}
+.poll-toggle.paused:hover{background:color-mix(in srgb,var(--ok) 20%,var(--panel2))}
+.poll-toggle[hidden]{display:none}
+/* a page that takes a moment to load says so: a thin bar under the header */
+#busy{position:absolute;left:0;right:0;bottom:-2px;height:2px;overflow:hidden;opacity:0;transition:opacity .2s;pointer-events:none}
+body.loading #busy{opacity:1}
+#busy::before{content:"";position:absolute;top:0;bottom:0;left:0;width:38%;background:var(--accent);transform:translateX(-100%)}
+@media (prefers-reduced-motion:no-preference){body.loading #busy::before{animation:busy 1s cubic-bezier(.4,0,.2,1) infinite}}
+@media (prefers-reduced-motion:reduce){body.loading #busy::before{width:100%;transform:none;opacity:.55}}
+@keyframes busy{to{transform:translateX(265%)}}
+.grow{flex:1}
+.gsearch{width:220px;max-width:26vw;flex:none}
+#themeBtn{flex:none;display:flex;align-items:center;padding:8px 10px}#themeBtn svg{width:16px;height:16px;display:block}
+main{padding:20px;max-width:1500px;margin:0 auto}
+/* the maps use the whole window on a wide monitor */
+body[data-page="topology"] main,body[data-page="site"] main{max-width:none}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+::selection{background:color-mix(in srgb,var(--accent) 28%,transparent)}
+*{scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent}
+.pagefail{max-width:560px;margin:48px auto}.pagefail h2{margin:0 0 8px}.pagefail p{margin:0 0 12px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:0 0 12px}
+.sub{color:var(--muted);margin:0 0 18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+a.kpi{display:block;color:inherit;transition:border-color .15s}
+a.kpi:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.cols{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+@media(max-width:900px){.cols{grid-template-columns:1fr}}
+@media(max-width:760px){.gsearch{display:none}}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;position:sticky;top:0;background:var(--panel);cursor:pointer;user-select:none}
+/* which column the table is sorted by, and in which direction */
+th[data-s]{color:var(--text)}
+th[data-s]::after{content:"";display:inline-block;margin-left:6px;border:4px solid transparent;vertical-align:middle}
+th[data-s="a"]::after{border-bottom-color:currentColor;transform:translateY(-3px)}
+th[data-s="d"]::after{border-top-color:currentColor;transform:translateY(2px)}
+tbody tr:hover{background:var(--panel2)}
+.tw{overflow:auto;max-height:70vh}
+.mono{font-family:var(--mono);font-size:12.5px}
+.wrap{word-break:break-all;max-width:520px}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;background:var(--panel2);border:1px solid var(--line)}
+.role-core{color:var(--core)}.role-distribution{color:var(--dist)}.role-firewall{color:var(--fw)}.role-access{color:var(--access)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ext);margin-right:6px}
+.dot.up{background:var(--ok)}.dot.down{background:var(--bad)}
+.sev{font-weight:600;font-size:11px;padding:1px 7px;border-radius:4px;text-transform:uppercase}
+.sev.high{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.sev.med{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}.muted{color:var(--muted)}
+input,select,textarea,button{font:inherit;color:var(--text)}
+input,select,textarea{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.danger{color:var(--bad)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+/* device tabs: the tabs wrap onto a second line when the window is narrow, and the search box has its own
+   place beside them (it used to float over the tabs and cover their names) */
+.tabs{display:flex;align-items:flex-end;gap:12px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.tabs-row{display:flex;flex-wrap:wrap;gap:0 2px;flex:1 1 auto;min-width:0}
+.tabs button{border:0;background:none;border-bottom:2px solid transparent;border-radius:0;padding:8px 11px;color:var(--muted);white-space:nowrap;margin-bottom:-1px}
+.tabs button.on{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
+.tabs button small{color:var(--muted);margin-left:4px;font-weight:400}
+.tabs .tq{flex:none;display:flex;align-items:center;gap:6px;padding:0 0 6px}
+.tabs .tq input{width:200px}
+.tabs .tq span{font-size:12px;white-space:nowrap}
+@media(max-width:1000px){.tabs{flex-wrap:wrap}.tabs .tq{order:-1;flex:1 0 100%}.tabs .tq input{width:min(100%,360px)}}
+.qhide{display:none}
+dl.meta{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 20px;margin:0}
+dl.meta dt{color:var(--muted);font-size:12px}dl.meta dd{margin:0;font-weight:600}
+pre.cfg{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px;max-height:65vh;overflow:auto;font:12px/1.5 var(--mono);margin:0}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);padding:20px;width:min(520px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.form .full{grid-column:1/-1}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:24px;text-align:center;color:var(--muted)}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+#toast{position:fixed;bottom:20px;right:20px;background:var(--text);color:var(--bg);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+#toast.show{opacity:1}
+svg#topo{width:100%;height:72vh;background:var(--panel2);border-radius:8px;cursor:grab}
+svg#topo text{fill:var(--text);font-size:11px;pointer-events:none}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.vl{display:inline-block;margin:1px 3px 1px 0}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.empty{color:var(--muted);padding:24px;text-align:center}
+.sitegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.site{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel2)}
+.site h3{margin:0 0 6px;font-size:14px}
+.site a{display:block;font-size:13px;padding:2px 0}
+/* filter chips (Search, Events) */
+.chip{border-radius:99px;padding:4px 12px;font-size:12.5px}
+.chip small{opacity:.7;margin-left:4px;font-variant-numeric:tabular-nums}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.lnk{border:0;background:none;color:var(--accent);padding:0 4px;cursor:pointer}
+/* "where is it" on the Search page */
+.loc h2{margin-bottom:6px}.loc-m{padding:10px 0 4px;border-top:1px solid var(--line)}.loc h2+.loc-m{border-top:0;padding-top:2px}
+.loc-best{font-size:15px;margin:6px 0 4px}.loc details{font-size:13px;margin:4px 0}.loc summary{cursor:pointer;color:var(--muted)}
+/* config history on the device page */
+#cfHist{margin:0 0 12px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+pre.diff{max-height:50vh;margin-top:8px}pre.diff span{display:block;min-height:1.5em}
+pre.diff .da{background:color-mix(in srgb,var(--ok) 20%,transparent)}pre.diff .dr{background:color-mix(in srgb,var(--bad) 18%,transparent)}
+pre.diff .dh{color:var(--accent);margin-top:8px}
+.fi-note{font-size:12.5px;color:var(--muted);margin-top:2px}
+</style>
+<link rel="stylesheet" href="vendor/xterm.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="#overview"><i></i>NetDash</a>
+  <nav id="nav" aria-label="Pages">
+    <a href="#overview">Overview</a><a href="#devices">Devices</a><a href="#topology">Core</a><a href="#store">Store</a><a href="#console">Console</a>
+    <a href="#vlans">VLANs</a><a href="#optics">Optics</a><a href="#findings">Findings</a><a href="#events">Events</a><a href="#history">History</a><a href="#reports">Reports</a><a href="#alerts">Alerts</a><a href="#polling">Polling</a><a href="#export">Export</a><a href="#search">Search</a>
+    <div class="nav-more" id="navMore" hidden><button id="navMoreBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="navPop"><span id="navMoreTxt">More</span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="nav-pop" id="navPop" hidden></div></div>
+  </nav>
+  <button class="live" id="live" type="button" title="Connecting to the NetDash server"><i></i><span id="liveTxt">Connecting</span></button>
+  <button class="poll-toggle" id="pollToggleBtn" type="button" hidden title="Stop automatic polling on this PC">⏹ Stop<span class="lt-long"> polling</span></button>
+  <input class="gsearch" id="gsearch" placeholder="Search IP, MAC, VLAN, host…" aria-label="Search every record" title="Press / to jump here, Enter to search">
+  <button id="themeBtn" type="button" title="Switch between light and dark" aria-label="Switch between light and dark"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.8a6.2 6.2 0 0 1 0 12.4z" fill="currentColor"/></svg></button>
+  <div id="busy" aria-hidden="true"></div>
+</header>
+<main id="view"></main>
+
+<dialog id="addDlg">
+  <h2 id="addTitle">Add device</h2>
+  <form id="addForm" class="form" method="dialog">
+    <label>Management IP *<input name="ip" required pattern="\d{1,3}(\.\d{1,3}){3}" placeholder="192.0.2.30"></label>
+    <label>Hostname<input name="host" placeholder="HQ-DIS-SW-04"></label>
+    <label>Model / type<input name="device_type" list="types" placeholder="FortiSwitch-1048G"></label>
+    <label>Vendor<input name="vendor" list="vendors" placeholder="Fortinet"></label>
+    <label>Site<input name="site" list="sites" placeholder="auto from hostname"></label>
+    <label>Role<select name="role"><option value="">auto</option><option>core</option><option>distribution</option>
+      <option>access</option><option>firewall</option><option>router</option><option>wireless</option><option>switch</option><option>other</option></select></label>
+    <label class="full">Notes<textarea name="notes" rows="3"></textarea></label>
+    <div class="full bar" style="justify-content:flex-end;margin:6px 0 0">
+      <button type="button" onclick="addDlg.close()">Cancel</button>
+      <button class="primary" value="ok">Save</button>
+    </div>
+  </form>
+  <datalist id="types"></datalist><datalist id="vendors"></datalist><datalist id="sites"></datalist>
+</dialog>
+
+<dialog id="impDlg">
+  <h2>Import scan export</h2>
+  <p class="muted" style="margin-top:0">Drop any <span class="mono">*_ai_context.json</span> (switch or FortiGate scan). Devices in the file are added or refreshed; everything else is kept. Your site/role/notes edits survive re-imports.</p>
+  <div class="drop" id="drop">Drop file here or <a href="#" onclick="impFile.click();return false">browse</a>
+    <input type="file" id="impFile" accept=".json" hidden></div>
+  <p id="impMsg" class="muted"></p>
+  <div class="bar" style="justify-content:flex-end"><button onclick="impDlg.close()">Close</button></div>
+</dialog>
+<div id="toast"></div>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/DrawSVGPlugin.min.js"></script>
+<script src="vendor/MotionPathPlugin.min.js"></script>
+<script src="vendor/Flip.min.js"></script>
+<script>
+// motion is optional: the app works unchanged if GSAP fails to load or the user prefers reduced motion
+const GS=!!window.gsap;if(GS)gsap.registerPlugin(DrawSVGPlugin,MotionPathPlugin,Flip);
+const RM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+// ND_QUIET: a background refresh (new poll data) redraws the page without replaying its entrance animations
+const MOTION=()=>GS&&!RM()&&!window.ND_QUIET;
+</script>
+<script src="topo.js"></script>
+<script src="poll.js"></script>
+<script src="history.js"></script>
+<script src="events.js"></script>
+<script src="snmp.js"></script>
+<script src="export.js"></script>
+<script src="scan.js"></script>
+<script src="store.js"></script>
+<script src="vendor/xterm.js"></script>
+<script src="vendor/addon-fit.js"></script>
+<script src="sshconsole.js"></script>
+<script src="alerts.js"></script>
+<script>
+const $=s=>document.querySelector(s), view=$('#view');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CLOUD=false;   // this edition runs on your own PC only
+const api=async(u,o={})=>{
+  let r;try{r=await fetch(u,o)}catch(e){throw new Error('The NetDash server is not answering')}   // was the browser's bare "Failed to fetch"
+  if(CLOUD&&r.status===401){location.href='/_login';throw new Error('Signed out')}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||`The server answered with error ${r.status}`);return j};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2600)};
+let DEV=[], devIdx={};
+const hostOf=ip=>devIdx[ip]?.host||ip;
+const devLink=ip=>`<a href="#device/${encodeURIComponent(ip)}">${esc(hostOf(ip))}</a>`;
+const pingDot=p=>p?`<span class="dot ${p.up?'up':'down'}" title="${p.up?'up '+(p.rtt||''):'no reply'} @ ${p.at}"></span>`:'<span class="dot" title="not checked"></span>';
+const ROLE_COL={core:'--core',distribution:'--dist',firewall:'--fw',access:'--access',external:'--ext'};
+
+// theme toggle (per-viewer convenience)
+try{const t=localStorage.getItem('nd-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
+$('#themeBtn').onclick=()=>{const dark=matchMedia('(prefers-color-scheme:dark)').matches;
+  const cur=document.documentElement.dataset.theme||(dark?'dark':'light');const n=cur==='dark'?'light':'dark';
+  document.documentElement.dataset.theme=n;try{localStorage.setItem('nd-theme',n)}catch(e){}; if(/^#(topology|site)/.test(location.hash))route()};
+
+async function loadDevices(){DEV=await api('/api/devices');devIdx=Object.fromEntries(DEV.map(d=>[d.ip,d]));
+  const uniq=k=>[...new Set(DEV.map(d=>d[k]).filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">`).join('');
+  $('#types').innerHTML=uniq('device_type');$('#vendors').innerHTML=uniq('vendor');$('#sites').innerHTML=uniq('site');}
+
+/* ---------- device Ports tab: every port / trunk with the VLANs it carries (like the FortiSwitch GUI) ---------- */
+// "native / allowed / untagged", VLAN numbers link to the VLAN path on the map
+const vlanCell=v=>{if(!v)return'<span class="muted">—</span>';const lk=s=>String(s).split(',').map(x=>x.trim()).filter(Boolean)
+    .map(x=>/^\d+$/.test(x)?`<a href="#topology/vlan/${x}" title="Show VLAN ${x} on the map">${x}</a>`:esc(x)).join(', ');
+  return v.allowed||v.untagged?`${lk(v.native)} / ${lk(v.allowed)||'<span class="muted">none</span>'}${v.untagged?' / '+lk(v.untagged):''}`:lk(v.native)};
+function portVlanTable(D,rows,sfm){const SP=D.swports||{},st={};
+  if(!rows.length)rows=Object.keys(SP).filter(k=>/^port\d+$/.test(k)).map(k=>({port:k,status:''}));   // no poll yet: config only
+  rows.forEach(p=>st[p.port]=p);
+  const pn=n=>+((String(n).match(/(\d+)$/)||[0,0])[1]);
+  const trunks=Object.entries(SP).filter(([,v])=>v.type==='Trunk').map(([name,v])=>{const m=v.members||[],u=m.filter(x=>st[x]?.status==='up').length;
+      return{name,v,type:'Trunk',sort:-2,status:m.length?`${u}/${m.length} up`:'',up:u>0,desc:v.description,members:m}}),
+    intl=SP.internal?[{name:'internal',v:SP.internal,type:'Internal',sort:-1,status:'',desc:'CPU / SVIs'}]:[],
+    ports=rows.map(p=>{const v=SP[p.port]||{type:'Physical',native:'1',allowed:'',untagged:'',stp:'enabled'};
+      return{name:p.port,v,type:v.type==='Member'?'Member':'Physical',sort:pn(p.port),status:p.status,up:p.status==='up',speed:p.speed,desc:p.desc||v.description,trunk:v.trunk}});
+  const all=[...trunks,...intl,...ports];
+  return `<h4 style="margin:14px 0 6px">Ports and VLANs <span class="muted" style="font-weight:400;font-size:12.5px">native / allowed / untagged, from the saved config${D.backup_at?' ('+esc(D.backup_at)+')':''}</span></h4>`+
+    table([{h:'Name',f:r=>`<b>${esc(r.name)}</b>${r.members&&r.members.length?`<div class="muted" style="font-size:11.5px">${esc(r.members.join(', '))}</div>`:''}`,v:r=>r.sort},
+      {h:'Type',f:r=>r.type==='Member'?`Member <span class="muted">of ${esc(r.trunk)}</span>`:esc(r.type),v:r=>r.type},
+      {h:'Status',f:r=>r.type==='Trunk'?`<span class="${r.up?'ok':'bad'}">${esc(r.status)}</span>`:r.type==='Internal'?'':
+        r.up?`<span class="ok">● up</span> <span class="muted">${esc(r.speed&&r.speed!=='-'?r.speed:'')}</span>`:'<span class="muted">○ down</span>',v:r=>r.up?1:0},
+      {h:'Native / Allowed / Untagged',f:r=>vlanCell(r.v),cls:'wrap',v:r=>r.v.allowed||r.v.native},
+      {h:'STP',f:r=>{const s=r.v.stp_live||'',on=r.v.stp!=='disabled';return on?`<span class="ok">✓</span>${s?` <span class="muted" style="font-size:11.5px">${esc(s)}</span>`:''}`:'<span class="muted">—</span>'},v:r=>r.v.stp},
+      {h:'Description',f:r=>esc(r.desc||''),v:r=>r.desc||''},
+      {h:'Optic Rx',f:r=>{const s=sfm[r.name];return s?`<b class="${s.health}">${s.rx_los?'LOS':fmt(s.rx)}</b> <span class="muted">${esc(s.status||'')}</span>`:''},v:r=>sfm[r.name]?.rx??''}],all)}
+
+/* ---------- touch zoom for the maps: two-finger pinch zooms + pans, double-tap fits ----------
+   get() -> [x,y,w,h] (the map's own viewBox state), set([x,y,w,h]) applies it the map's way, fit() = its Fit button.
+   Capture-phase listeners on the svg take over ONLY while two fingers are down (the map's own one-finger pan,
+   taps and wheel stay as they are); pointerup always reaches the map so its pan / drag state is cleared. */
+function touchZoom(svg,get,set,fit){
+  if(!svg||svg._touchZoom)return;svg._touchZoom=true;svg.style.touchAction='none';
+  const P=new Map();let g=null,block=false,lastTap=null;
+  const user=(cx,cy)=>{const m=svg.getScreenCTM();if(!m)return null;const p=svg.createSVGPoint();p.x=cx;p.y=cy;return p.matrixTransform(m.inverse())};
+  const two=()=>{const [a,b]=[...P.values()];return {d:Math.hypot(a.x-b.x,a.y-b.y)||1,x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
+  svg.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;P.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY});
+    if(P.size===2){const t=two(),v=get();if(!v)return;g={d0:t.d,v0:v,u0:user(t.x,t.y)};block=true;
+      e.stopImmediatePropagation();e.preventDefault()}                 // the second finger never reaches the map's pan
+    else if(P.size>2){e.stopImmediatePropagation()}},true);
+  svg.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||!P.has(e.pointerId))return;P.get(e.pointerId).x=e.clientX;P.get(e.pointerId).y=e.clientY;
+    if(!block)return;e.stopImmediatePropagation();e.preventDefault();
+    if(!g||P.size<2||!g.u0)return;
+    const t=two(),z=Math.min(20,Math.max(.05,g.d0/t.d)),v0=g.v0,w=v0[2]*z,h=v0[3]*z;
+    set([v0[0]+(v0[2]-w)/2,v0[1]+(v0[3]-h)/2,w,h]);                      // new size first ...
+    const u1=user(t.x,t.y),v=get();if(u1&&v)set([v[0]+g.u0.x-u1.x,v[1]+g.u0.y-u1.y,v[2],v[3]])},true);   // ... then keep the pinched point under the fingers
+  const up=e=>{if(e.pointerType!=='touch')return;const was=P.get(e.pointerId);P.delete(e.pointerId);
+    if(P.size<2)g=null;if(P.size===0){
+      if(block){block=false;return}
+      // double-tap (no pinch, no drag) = fit the whole map
+      const now=Date.now(),tap=was&&Math.hypot(was.x-was.sx,was.y-was.sy)<10;
+      if(tap&&lastTap&&now-lastTap.t<320&&Math.hypot(was.x-lastTap.x,was.y-lastTap.y)<30){lastTap=null;fit&&fit()}
+      else lastTap=tap?{t:now,x:was.x,y:was.y}:null}};
+  svg.addEventListener('pointerup',up,true);svg.addEventListener('pointercancel',up,true);
+}
+
+/* ---------- sortable table helper ---------- */
+function table(cols,rows,{empty='No records',id=''}={}){
+  if(!rows.length)return `<div class="empty">${empty}</div>`;
+  const tid=id||'t'+Math.random().toString(36).slice(2,8);
+  setTimeout(()=>{const t=document.getElementById(tid);if(!t)return;
+    t.querySelectorAll('th').forEach((th,i)=>th.onclick=()=>{const asc=th.dataset.s!=='a';t.querySelectorAll('th').forEach(x=>delete x.dataset.s);th.dataset.s=asc?'a':'d';
+      const tb=t.tBodies[0];[...tb.rows].sort((a,b)=>{const x=a.cells[i].dataset.v??a.cells[i].textContent,y=b.cells[i].dataset.v??b.cells[i].textContent;
+        const nx=parseFloat(x),ny=parseFloat(y);const c=(!isNaN(nx)&&!isNaN(ny)&&/^[\d.]+$/.test(x)&&/^[\d.]+$/.test(y))?nx-ny:x.localeCompare(y,undefined,{numeric:true});return asc?c:-c}).forEach(r=>tb.appendChild(r))})},0);
+  return `<div class="tw"><table id="${tid}"><thead><tr>${cols.map(c=>`<th>${c.h}</th>`).join('')}</tr></thead><tbody>${
+    rows.map(r=>`<tr>${cols.map(c=>`<td class="${c.cls||''}"${c.v?` data-v="${esc(c.v(r))}"`:''}>${c.f?c.f(r):esc(r[c.k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+/* ---------- views ---------- */
+async function vOverview(){
+  const [s]=await Promise.all([api('/api/summary'),loadDevices()]);
+  const scan=s.imports.find(i=>i.scan_name!=='SFP optics'),c=s.counts,up=DEV.filter(d=>d.ping?.up).length,checked=DEV.filter(d=>d.ping).length;
+  const sites={};DEV.forEach(d=>(sites[d.site||'Unassigned']??=[]).push(d));
+  const FO=s.findings.filter(f=>!f.ack),hi=FO.filter(f=>f.sev==='high').length;   // open = not acknowledged
+  view.innerHTML=`<h1>Network overview</h1>
+  <p class="sub">${scan?`Last scan: <b>${esc(scan.scan_name)}</b> exported ${esc(scan.exported_at||'?')} · `:''}${DEV.length} devices in inventory</p>
+  <div class="kpis">
+    <a class="kpi" href="#devices"><span>Devices</span><b>${DEV.length}</b></a>
+    <a class="kpi" href="#devices" title="${checked?'Replied to the last ping':'Not pinged yet: Ping all fills this in'}"><span>Reachable</span><b>${checked?`${up}/${checked}`:'—'}</b></a>
+    <div class="kpi"><span>Sites</span><b>${Object.keys(sites).length}</b></div>
+    <a class="kpi" href="#vlans"><span>Unique VLANs</span><b id="kv">…</b></a>
+    <div class="kpi"><span>OSPF adjacencies</span><b>${c.ospf_neighbors||0}</b></div>
+    <a class="kpi" href="#topology"><span>LLDP neighbors</span><b>${c.lldp_neighbors||0}</b></a>
+    <div class="kpi"><span>ARP entries</span><b>${(c.arp||0).toLocaleString()}</b></div>
+    <a class="kpi" href="#findings" title="${s.findings.length-FO.length} acknowledged findings are not counted"><span>Open findings</span><b class="${hi?'bad':'ok'}">${FO.length}</b></a>
+  </div>
+  <div class="cols">
+    <div class="panel"><div class="bar"><h2 style="margin:0">Sites</h2><div class="grow"></div><button id="pingBtn">Ping all</button></div>
+      <div class="sitegrid">${Object.entries(sites).sort().map(([n,ds])=>`<div class="site"><h3><a style="display:inline" href="#site/${encodeURIComponent(n)}" title="Map of this site">${esc(n)}</a> <span class="muted">· ${ds.length}</span></h3>${
+        ds.sort((a,b)=>a.host.localeCompare(b.host)).map(d=>`<a href="#device/${encodeURIComponent(d.ip)}">${pingDot(d.ping)}${esc(d.host||d.ip)} <span class="muted mono">${esc(d.ip)}</span></a>`).join('')}</div>`).join('')}</div></div>
+    <div class="panel"><h2>Top findings</h2>${FO.length?FO.slice(0,10).map(f=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="sev ${f.sev}">${f.kind}</span> ${devLink(f.ip)}<div class="muted" style="font-size:13px">${esc(f.msg)}</div></div>`).join('')+(FO.length>10?`<p><a href="#findings">All ${FO.length} open findings →</a></p>`:''):'<div class="empty">Nothing open</div>'}
+      <h2 style="margin-top:18px">Recent imports</h2>${table([{h:'Scan',k:'scan_name'},{h:'Devices',k:'devices'},{h:'Imported',k:'at'}],s.imports)}</div>
+  </div>`;
+  $('#pingBtn').onclick=pingAll;
+  if(MOTION())view.querySelectorAll('.kpi b').forEach(b=>{const t=b.textContent.trim(),m=t.match(/^([\d,]+)(\/\d+)?$/);if(!m)return;
+    const v=+m[1].replace(/,/g,''),o={n:0};gsap.to(o,{n:v,duration:.9,ease:'power2.out',onUpdate:()=>{b.textContent=Math.round(o.n).toLocaleString()+(m[2]||'')}})});
+  api('/api/vlans').then(v=>{const e=$('#kv');if(e)e.textContent=v.length});
+}
+
+async function pingAll(){const b=event?.target;if(b){b.disabled=true;b.textContent='Pinging…'}
+  try{const r=await api('/api/ping',{method:'POST',body:'{}'});const up=Object.values(r).filter(x=>x.up).length;toast(`${up}/${Object.keys(r).length} devices replied`)}
+  catch(e){toast('Ping failed: '+e.message)} route();}
+
+async function vDevices(){
+  await loadDevices();
+  const st=JSON.parse(sessionStorage.getItem('nd-f')||'{}');
+  view.innerHTML=`<h1>Devices</h1><p class="sub">Inventory of every managed device. Add one by hand or import a scan export.</p>
+  <div class="bar"><input id="f" placeholder="Filter…" value="${esc(st.q||'')}" style="width:220px">
+    <select id="fs"><option value="">All sites</option>${[...new Set(DEV.map(d=>d.site))].sort().map(s=>`<option ${st.s===s?'selected':''}>${esc(s)}</option>`)}</select>
+    <select id="fr"><option value="">All roles</option>${[...new Set(DEV.map(d=>d.role))].sort().map(s=>`<option ${st.r===s?'selected':''}>${esc(s)}</option>`)}</select>
+    <div class="grow"></div><button onclick="openScan()" title="Find FortiSwitches in a subnet over SSH and add them">Scan subnet</button><button onclick="pingAll()">Ping all</button><button onclick="openImport()">Import JSON</button>
+    <a href="/api/export"><button>Export</button></a><button class="primary" onclick="openAdd()">+ Add device</button></div>
+  <div class="panel" id="dt"></div>`;
+  const draw=()=>{const q=$('#f').value.toLowerCase(),s=$('#fs').value,r=$('#fr').value;
+    try{sessionStorage.setItem('nd-f',JSON.stringify({q,s,r}))}catch(e){}
+    const rows=DEV.filter(d=>(!s||d.site===s)&&(!r||d.role===r)&&(!q||[d.ip,d.host,d.device_type,d.site,d.notes].join(' ').toLowerCase().includes(q)));
+    $('#dt').innerHTML=table([
+      {h:'',f:d=>pingDot(d.ping),v:d=>d.ping?(d.ping.up?1:0):-1},
+      {h:'Host',f:d=>devLink(d.ip),v:d=>d.host},
+      {h:'Mgmt IP',k:'ip',cls:'mono'},
+      {h:'Model',k:'device_type'},
+      {h:'Site',k:'site'},
+      {h:'Role',f:d=>`<span class="role-${esc(d.role)}">${esc(d.role)}</span>`,v:d=>d.role},
+      {h:'Intf',f:d=>d.counts.interfaces||0,v:d=>d.counts.interfaces||0},
+      {h:'VLANs',f:d=>d.counts.vlans||0,v:d=>d.counts.vlans||0},
+      {h:'OSPF nbr',f:d=>d.counts.ospf_neighbors||0,v:d=>d.counts.ospf_neighbors||0},
+      {h:'LLDP',f:d=>d.counts.lldp_neighbors||0,v:d=>d.counts.lldp_neighbors||0},
+      {h:'Config',f:d=>d.has_backup?'✓':'<span class="muted">—</span>'},
+      {h:'Source',f:d=>`<span class="muted">${esc(d.source)}</span>`},
+    ],rows,{empty:'No devices match'});};
+  ['#f','#fs','#fr'].forEach(s=>$(s).oninput=draw);draw();
+}
+
+async function vDevice(ip,tab){
+  await loadDevices();const D=await api('/api/device/'+encodeURIComponent(ip));const d=D.device;
+  const tabs=[['ports','Ports'],['events','Events'],['interfaces','Interfaces'],['vlans','VLANs'],['trunks','Trunks'],['ospf_neighbors','OSPF neighbors'],['ospf_interfaces','OSPF interfaces'],
+    ['lldp_neighbors','LLDP'],['mac','MAC table'],['vrrp','VRRP'],['routes','Routes'],['sfp','Optics'],['arp','ARP'],['users','Users'],['snmp','SNMP'],['config','Config']];
+  tab=tab||sessionStorage.getItem('nd-tab')||'interfaces';
+  view.innerHTML=`<p><a href="#devices">← Devices</a></p>
+  <div class="bar"><h1 style="margin:0">${pingDot(D.ping)}${esc(d.host||d.ip)}</h1><span class="pill role-${esc(d.role)}">${esc(d.role)}</span><div class="grow"></div>
+    <a href="https://${esc(d.ip)}/" target="_blank" rel="noopener" title="Open the device web page (on the phone: a tab inside NetDash)"><button class="primary">Web ↗</button></a><button onclick="pingOne('${esc(ip)}')">Ping</button><button onclick='openAdd(${JSON.stringify(d).replace(/'/g,"&#39;")})'>Edit</button><button class="danger" onclick="delDev('${esc(ip)}')">Delete</button></div>
+  <div class="panel"><dl class="meta">
+    <div><dt>Management IP</dt><dd class="mono"><a href="https://${esc(d.ip)}/" target="_blank" rel="noopener" title="Open the device web page">${esc(d.ip)} ↗</a></dd></div><div><dt>Model</dt><dd>${esc(d.device_type)||'—'}</dd></div>
+    <div><dt>Vendor</dt><dd>${esc(d.vendor)||'—'}</dd></div><div><dt>Site</dt><dd>${esc(d.site)||'—'}</dd></div>
+    <div><dt>Source</dt><dd>${esc(d.source)}</dd></div><div><dt>Updated</dt><dd>${esc(d.updated_at)}</dd></div>
+    <div><dt>Reachability</dt><dd>${D.ping?(D.ping.up?`<span class="ok">up</span> ${esc(D.ping.rtt||'')}`:'<span class="bad">no reply</span>'):'<span class="muted">not checked</span>'}</dd></div>
+    ${d.notes?`<div style="grid-column:1/-1"><dt>Notes</dt><dd style="font-weight:400;white-space:pre-wrap">${esc(d.notes)}</dd></div>`:''}
+  </dl></div>
+  ${/forti/i.test((d.vendor||'')+(d.device_type||''))&&/switch/i.test(d.device_type||'')?'<div class="panel fplate dv-fp" id="dvfp"></div>':''}
+  <div class="panel"><div class="tabs"><div class="tabs-row">${tabs.map(([k,n])=>`<button data-k="${k}" class="${k===tab?'on':''}">${n}<small>${k==='config'?(D.has_backup?'✓':''):k==='mac'?(D.mac?D.mac.rows.length:0):k==='events'?(D.event_count||0).toLocaleString():k==='snmp'?'':D[k].length}</small></button>`).join('')}</div>
+    <div class="tq"><input id="tabQ" placeholder="Search this tab…" title="Filters the rows of the open tab (all columns). Esc clears."><span id="tabQN" class="muted"></span></div></div><div id="tb"></div></div>`;
+  view.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{try{sessionStorage.setItem('nd-tab',b.dataset.k)}catch(e){};vDevice(ip,b.dataset.k)});
+  const tb=$('#tb'),peer=h=>{const m=DEV.find(x=>x.host&&x.host.toLowerCase()===String(h).toLowerCase());return m?devLink(m.ip):esc(h)};
+  const R={
+    interfaces:()=>table([{h:'Name',k:'name'},{h:'Address',f:r=>`${esc(r.ip_addr)}<span class="muted">/${maskLen(r.netmask)}</span>`,cls:'mono',v:r=>r.ip_addr},{h:'Netmask',k:'netmask',cls:'mono'},{h:'VLAN',k:'vlanid'}],D.interfaces),
+    vlans:()=>table([{h:'VLAN',k:'vlanid',v:r=>r.vlanid},{h:'Description',k:'description'}],D.vlans),
+    trunks:()=>table([{h:'Trunk',k:'name'},{h:'Active ports',k:'active_ports',cls:'mono wrap'},{h:'Blocked',f:r=>r.blocked_ports?`<span class="bad">${esc(r.blocked_ports)}</span>`:'—'},
+      {h:'STP',f:r=>`<span class="${/FORWARD/.test(r.stp_state)?'ok':'warn'}">${esc(r.stp_state)}</span>`},{h:'Allowed VLANs',f:r=>`<span class="mono">${esc(compress(r.allowed_vlans))}</span>`,cls:'wrap'}],D.trunks),
+    ospf_neighbors:()=>table([{h:'Neighbor ID',f:r=>devIdx[r.neigh_id]?devLink(r.neigh_id)+` <span class="muted mono">${esc(r.neigh_id)}</span>`:esc(r.neigh_id)},{h:'Address',k:'address',cls:'mono'},
+      {h:'State',f:r=>`<span class="${/^Full/.test(r.state)?'ok':'bad'}">${esc(r.state)}</span>`},{h:'Local interface',k:'local_interface'},{h:'Up',k:'up_time'},{h:'Pri',k:'priority'}],D.ospf_neighbors),
+    ospf_interfaces:()=>table([{h:'Name',k:'name'},{h:'Address',k:'ip_addr',cls:'mono'},{h:'Cost',k:'cost'},{h:'State',k:'state'},{h:'Type',k:'type'},{h:'Neighbors',k:'neighbors'}],D.ospf_interfaces),
+    lldp_neighbors:()=>table([{h:'Local port',k:'local_port',v:r=>r.local_port},{h:'Neighbor',f:r=>peer(r.neighbor_host),v:r=>r.neighbor_host},{h:'Remote port',k:'neighbor_port'}],D.lldp_neighbors),
+    vrrp:()=>table([{h:'Interface',k:'interface'},{h:'VRID',k:'vrid'},{h:'Virtual IP',k:'vrip',cls:'mono'},{h:'Priority',k:'priority'},
+      {h:'State',f:r=>`<span class="${r.state==='MASTER'?'ok':'muted'}">${esc(r.state)}</span>`},{h:'vMAC',k:'vrmac',cls:'mono'}],D.vrrp),
+    users:()=>(D.has_backup?'':'<p class="muted">No config backup for this device yet, so no user list.</p>')+table([{h:'Name',k:'name',cls:'mono'},{h:'Type',k:'kind'},
+      {h:'Profile',f:r=>esc(r.accprofile||r.type||'—'),v:r=>r.accprofile||r.type||''},
+      {h:'Status',f:r=>r.status==='disable'?'<span class="muted">disabled</span>':'<span class="ok">enabled</span>',v:r=>r.status||'enable'},
+      {h:'Trusted hosts',f:r=>r.trusthosts.length?r.trusthosts.map(esc).join('<br>'):'<span class="muted">any</span>',cls:'mono wrap',v:r=>r.trusthosts.join(' ')},
+      {h:'2FA',f:r=>esc(r['two-factor']||'—')},{h:'Password expires',f:r=>esc(r['password-expire']||'—'),cls:'mono'},
+      {h:'Remote auth',f:r=>esc(r['remote-auth']==='enable'?(r['remote-group']||'yes'):'—')},{h:'Comment',f:r=>esc(r.comments||'')}],D.users||[])
+      +(D.device.role==='firewall'?'<p class="muted" style="font-size:12.5px">FortiGate backups are taken with the poll account, which only sees its own admin entry; other admins are not listed. Local users are complete.</p>':''),
+    routes:()=>table([{h:'Code',k:'code'},{h:'Destination',k:'destination',cls:'mono'},{h:'Gateway',k:'gateway',cls:'mono'},{h:'Interface',k:'interface'}],D.routes),
+    sfp:()=>sfpReport(D.sfp||[],d),
+    events:()=>'<div id="dvEv"><p class="muted">Loading events…</p></div>',     // filled by devEvents (events.js)
+    snmp:()=>'<div id="dvSnmp"><p class="muted">Reading the SNMP setup…</p></div>',  // filled by devSnmp (snmp.js)
+    ports:()=>{const n={id:ip,host:d.host||ip,model:d.device_type,vendor:d.vendor,mgmt:'',ports:{}};
+      (D.ports||[]).forEach(p=>{const m=/^port(\d+)$/.exec(p.port);if(m)n.ports[m[1]]=[p.status,p.speed,p.desc]});
+      const sf=(D.sfp||[]).map(s=>({...s,health:s.health||laneHealth(s.status)})),sfm={};sf.forEach(s=>sfm[s.port]=s);
+      const rows=(D.ports||[]).filter(p=>p.port!=='internal'),up=rows.filter(p=>p.status==='up').length;
+      return (rows.length?`<div class="fplate" style="max-width:920px">${frontPanel(n,sf,[],{})}</div>
+        <p class="muted" style="font-size:12.5px">${up} of ${rows.length} ports up · ${esc(d.device_type||'')} · from the SSH poll at ${esc(D.ports_at||'')}</p>`
+        :'<p class="muted">No port status yet. It comes with the next SSH poll (Poll now on the Core page).</p>')
+      +portVlanTable(D,rows,sfm)},
+    mac:()=>{const M=D.mac,pn=p=>+((String(p).match(/(\d+)$/)||[0,0])[1]);
+      if(!M)return '<div class="empty">No MAC table for this device yet. Switches report it with the next poll.</div>';
+      return `<p class="muted" style="font-size:12.5px;margin-top:0">Addresses learned on the access ports at ${esc(M.at)} · ${M.total.toLocaleString()} addresses on the switch in all.${
+        M.uplinks.length?` Uplinks are counted, not listed: ${M.uplinks.map(u=>`${esc(u.port)} (${u.count.toLocaleString()})`).join(', ')}.`:''}</p>`+
+        table([{h:'Port',k:'port',v:r=>pn(r.port)},{h:'MAC address',k:'mac',cls:'mono'},
+          {h:'VLAN',f:r=>`<a href="#topology/vlan/${r.vlan}" title="Show VLAN ${r.vlan} on the map">${r.vlan}</a>`,v:r=>r.vlan},
+          {h:'IP (from ARP)',f:r=>r.ips.length?r.ips.map(a=>`<a href="#search/${esc(a)}">${esc(a)}</a>`).join(', '):'<span class="muted">—</span>',cls:'mono',v:r=>r.ips[0]||''},
+          {h:'Addresses on the port',f:r=>r.on_port,v:r=>r.on_port}],[...M.rows].sort((a,b)=>pn(a.port)-pn(b.port)||a.mac.localeCompare(b.mac)),{empty:'No address learned on an access port.'})},
+    arp:()=>{const tid='arpT';setTimeout(()=>{const i=$('#arpF');if(i)i.oninput=()=>{const q=i.value.toLowerCase();document.querySelectorAll('#arpT tbody tr').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'':'none')}},0);
+      return `<div class="bar"><input id="arpF" placeholder="Filter IP / MAC / interface"></div>`+table([{h:'IP',k:'arp_ip',cls:'mono'},{h:'MAC',k:'mac',cls:'mono'},{h:'Interface',k:'interface'}],D.arp,{id:tid})},
+    config:()=>D.has_backup?`<div class="bar"><a href="/api/backup/${encodeURIComponent(ip)}?dl=1"><button>Download .conf</button></a><input id="cfF" placeholder="Find in config"><span id="cfN" class="muted"></span><button id="cfH" title="Earlier versions of this configuration and what changed between them">History <small class="muted">${D.config_versions||0}</small></button><span class="muted" style="margin-left:auto">Backup taken ${esc(D.backup_at||'?')}</span></div><div id="cfHist" hidden></div><pre class="cfg" id="cfg">Loading…</pre>`:'<div class="empty">No config backup in the imported data</div>',
+  };
+  tb.innerHTML=R[tab]();if(tab==='sfp')glassIn(tb);
+  tabSearch(tab);
+  devPanel(ip,d,D.sfp||[]);
+  if(tab==='events')devEvents(ip);
+  if(tab==='snmp')devSnmp(ip);
+  if(tab==='config'&&D.has_backup){$('#cfH').onclick=()=>cfgHistory(ip);const txt=await fetch('/api/backup/'+encodeURIComponent(ip),{cache:'no-store'}).then(r=>r.text());const pre=$('#cfg');pre.textContent=txt;
+    $('#cfF').oninput=e=>{const q=e.target.value;if(!q){pre.textContent=txt;$('#cfN').textContent='';return}
+      const re=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');let n=0;pre.innerHTML=esc(txt).replace(re,m=>{n++;return `<mark>${m}</mark>`});$('#cfN').textContent=n+' matches';pre.querySelector('mark')?.scrollIntoView({block:'center'})}}
+}
+// Config tab > History: the versions kept for this device (one per real change) and the diff between two of them
+async function cfgHistory(ip){const box=$('#cfHist');if(!box)return;if(!box.hidden){box.hidden=true;return}
+  box.hidden=false;box.innerHTML='<p class="muted" style="margin:0">Loading versions…</p>';
+  let V;try{V=await api('/api/config/versions?ip='+encodeURIComponent(ip))}catch(e){box.innerHTML=`<p class="bad" style="margin:0">${esc(e.message)}</p>`;return}
+  if(!$('#cfHist'))return;
+  box.innerHTML=V.length?`<p class="muted" style="font-size:12.5px;margin:0 0 8px">A version is kept each time the poll finds this configuration changed. Secrets are masked when two versions are compared.</p>
+    <div class="tw" style="max-height:240px"><table><thead><tr><th>Saved</th><th>Lines</th><th>Changed from the version before</th><th></th></tr></thead><tbody>${V.map((v,i)=>`<tr>
+      <td class="mono">${esc(v.at)}${i===0?' <span class="pill">current</span>':''}</td><td>${v.lines.toLocaleString()}</td>
+      <td>${i===V.length-1?'<span class="muted">first version kept</span>':`<span class="ok">+${v.added}</span> <span class="bad">−${v.removed}</span> lines`}</td>
+      <td style="text-align:right;white-space:nowrap">${i<V.length-1?`<button data-diff="${V[i+1].id},${v.id}">Show changes</button> `:''}<a href="/api/config/version?id=${v.id}&dl=1"><button>Download</button></a></td></tr>`).join('')}</tbody></table></div><div id="cfDiff"></div>`
+    :'<p class="muted" style="margin:0">No version stored yet. The first one is kept with the next config backup.</p>';
+  box.onclick=async e=>{const b=e.target.closest('[data-diff]');if(!b)return;const [a,c]=b.dataset.diff.split(',');
+    $('#cfDiff').innerHTML='<p class="muted">Comparing…</p>';
+    try{const d=await api(`/api/config/diff?a=${a}&b=${c}`);if(!$('#cfDiff'))return;
+      $('#cfDiff').innerHTML=`<p style="margin:12px 0 0"><b>${esc(d.a.at)}</b> → <b>${esc(d.b.at)}</b> · <span class="ok">${d.added} added</span>, <span class="bad">${d.removed} removed</span>${d.truncated?' · long change, first part shown':''}</p>
+        <pre class="cfg diff">${d.hunks.map(h=>`<span class="dh">${esc(h.at)}</span>`+h.lines.map(([t,l])=>`<span class="${t==='+'?'da':t==='-'?'dr':''}">${t}${esc(l)}</span>`).join('')).join('')||'<span>No differences</span>'}</pre>`}
+    catch(err){$('#cfDiff').innerHTML=`<p class="bad">${esc(err.message)}</p>`}}}
+// per-tab search on the device page: one box in the tab bar filters the table rows of the open tab
+// (case-insensitive, all columns). The query is kept when switching tabs and re-applied; Esc clears it.
+// On the Config tab it drives the existing "Find in config" highlighter instead.
+let _tabQ='';
+function tabSearch(tab){const i=$('#tabQ'),n=$('#tabQN');if(!i)return;
+  const badge=view.querySelector(`.tabs button[data-k="${tab}"] small`),orig=badge?badge.textContent:'';
+  const apply=()=>{_tabQ=i.value;const q=_tabQ.trim().toLowerCase();
+    if(tab==='config'){const c=$('#cfF');if(c){c.value=_tabQ;c.dispatchEvent(new Event('input'))}n.textContent='';return}
+    if(tab==='events'){const c=$('#evQ');if(c){c.value=_tabQ;c.dispatchEvent(new Event('input'))}n.textContent='';return}   // searches every loaded event, not just the rows drawn
+    const rows=[...document.querySelectorAll('#tb table tbody tr')];let m=0;
+    rows.forEach(r=>{const hit=!q||r.textContent.toLowerCase().includes(q);r.classList.toggle('qhide',!hit);if(hit)m++});
+    if(badge)badge.textContent=q?`${m}/${orig}`:orig;
+    n.textContent=q?(rows.length?`${m} of ${rows.length}`:'no table here'):''};
+  i.value=_tabQ;i.oninput=apply;
+  i.onkeydown=e=>{if(e.key==='Escape'){i.value='';apply()}};
+  if(_tabQ)apply();
+  if(tab==='config'&&_tabQ){const t=setInterval(()=>{const p=$('#cfg');if(!p||!document.body.contains(i)){clearInterval(t);return}
+    if(p.textContent!=='Loading…'){clearInterval(t);apply()}},100)}}
+// switch front panel on the device page: same drawing as the topology side panel. A port carrying a link opens the
+// neighbour's page; any other port with a module opens the Optics tab.
+let _dgCache=null;
+async function devPanel(ip,d,sfps){const fp=$('#dvfp');if(!fp)return;
+  document.body.classList.toggle('face-black',lsGet('nd-topo2',{}).face==='black');
+  const draw=G=>{const N={};(G?G.nodes:[]).forEach(x=>N[x.id]=x);
+    const n=N[ip]||{id:ip,host:d.host||ip,model:d.device_type,vendor:d.vendor,mgmt:d.ip},links=G?G.links:[];
+    fp.innerHTML=frontPanel(n,sfps,links,N);
+    fp.querySelectorAll('.fp-hit').forEach(h=>{const l=links.find(x=>x.id===h.dataset.l);
+      if(l){const peer=l.a===ip?l.b:l.a;if(N[peer]&&N[peer].known!==false&&devIdx[peer]){h.onclick=()=>location.hash='#device/'+encodeURIComponent(peer)}}
+      else if(h.querySelector('title'))h.onclick=()=>{try{sessionStorage.setItem('nd-tab','sfp')}catch(e){};vDevice(ip,'sfp')}})};
+  draw(_dgCache);
+  try{_dgCache=await api('/api/diagram');if(document.body.contains(fp))draw(_dgCache)}catch(e){}}
+const maskLen=m=>m?String(m).split('.').reduce((a,o)=>a+(+o).toString(2).split('1').length-1,0):'';
+function compress(list){if(!String(list??'').trim())return '';
+  const n=[...new Set(String(list||'').split(',').flatMap(s=>{const m=s.trim().match(/^(\d+)-(\d+)$/);if(!m)return [Number(s.trim())].filter(x=>s.trim()!==''&&!isNaN(x));
+    const a=+m[1],b=Math.min(+m[2],a+4094);return Array.from({length:Math.max(0,b-a+1)},(_,i)=>a+i)}))].sort((a,b)=>a-b);if(!n.length)return list||'';
+  const out=[];let s=n[0],p=n[0];for(const x of n.slice(1).concat([NaN])){if(x===p+1){p=x;continue}out.push(s===p?s:`${s}-${p}`);s=p=x}return out.join(', ')}
+async function pingOne(ip){await api('/api/ping',{method:'POST',body:JSON.stringify({ips:[ip]})});route()}
+async function delDev(ip){if(!confirm(`Delete ${hostOf(ip)} (${ip}) and all its imported data?`))return;await api('/api/device/'+encodeURIComponent(ip),{method:'DELETE'});toast('Deleted');location.hash='#devices'}
+
+async function vVlans(){
+  await loadDevices();const V=await api('/api/vlans');
+  view.innerHTML=`<style>#vt tbody tr{cursor:pointer}</style><h1>VLANs</h1><p class="sub">${V.length} VLAN IDs across the fabric. Mismatched names between switches are highlighted. Click a VLAN to see its path on the map.</p>
+  <div class="panel"><div class="bar"><input id="vf" placeholder="Filter VLAN ID or name…" style="width:260px"></div><div id="vt"></div></div>`;
+  const draw=()=>{const q=$('#vf').value.toLowerCase();$('#vt').innerHTML=table([{h:'VLAN',f:r=>`<a href="#topology/vlan/${r.vlanid}" title="Show the path of this VLAN on the map">${r.vlanid}</a>`,v:r=>r.vlanid},
+    {h:'Name(s)',f:r=>r.names.map((n,i)=>`<span class="${r.names.length>1?'warn':''}">${esc(n)}</span>`).join(' / ')||'<span class="muted">—</span>'},
+    {h:'Switches',f:r=>r.devices.length,v:r=>r.devices.length},{h:'Present on',f:r=>`<div class="chips">${(r.on||r.devices.map(h=>({host:h,name:''}))).map(d=>`<span class="pill">${esc(d.host)}${d.name?` <span class="${r.names.length>1?'warn':'muted'}">(${esc(d.name)})</span>`:''}</span>`).join('')}</div>`}],
+    V.filter(v=>!q||String(v.vlanid).includes(q)||v.names.join(' ').toLowerCase().includes(q)))};$('#vf').oninput=draw;draw();
+  // whole row opens the VLAN path on the topology map
+  $('#vt').onclick=e=>{if(e.target.closest('a,button,input'))return;const a=e.target.closest('tr')?.querySelector('a[href^="#topology/vlan/"]');if(a)location.hash=a.getAttribute('href')};
+}
+
+async function vFindings(){
+  await loadDevices();const s=await api('/api/summary');
+  let st={};try{st=JSON.parse(sessionStorage.getItem('nd-fi'))||{}}catch(e){}
+  const save=()=>{try{sessionStorage.setItem('nd-fi',JSON.stringify(st))}catch(e){}};
+  st.show=st.show||'open';
+  const open=s.findings.filter(f=>!f.ack),acked=s.findings.filter(f=>f.ack),kinds=[...new Set(s.findings.map(f=>f.kind))].sort();
+  const isNew=f=>f.since&&Date.now()-new Date(f.since.replace(' ','T'))<864e5;
+  view.innerHTML=`<h1>Findings</h1><p class="sub">Automatic checks over the stored data: OSPF adjacencies, STP-blocked trunks, VRRP master conflicts, duplicate interface IPs, optics and ping. Acknowledge what is known and expected, such as a spare port without light: it leaves the open list until you reopen it.</p>
+  <div class="bar"><div class="hl-range" id="fiShow"><button data-s="open">Open <small>${open.length}</small></button><button data-s="ack">Acknowledged <small>${acked.length}</small></button></div>
+    <select id="fiKind"><option value="">All checks</option>${kinds.map(k=>`<option ${st.kind===k?'selected':''}>${esc(k)}</option>`).join('')}</select>
+    <select id="fiSev"><option value="">Any severity</option><option value="high" ${st.sev==='high'?'selected':''}>High</option><option value="med" ${st.sev==='med'?'selected':''}>Medium</option></select>
+    <input id="fiQ" placeholder="Filter device or text" value="${esc(st.q||'')}" style="width:220px"><div class="grow"></div><span class="muted" id="fiN"></span><button id="fiAll"></button></div>
+  <div class="panel" id="fiT"></div>`;
+  let shown=[];
+  const draw=()=>{st.kind=$('#fiKind').value;st.sev=$('#fiSev').value;st.q=$('#fiQ').value;save();const q=st.q.toLowerCase();
+    document.querySelectorAll('#fiShow button').forEach(b=>b.classList.toggle('on',b.dataset.s===st.show));
+    shown=(st.show==='open'?open:acked).filter(f=>(!st.kind||f.kind===st.kind)&&(!st.sev||f.sev===st.sev)&&(!q||[f.host,f.ip,f.msg,f.kind,f.ack?f.ack.note:''].join(' ').toLowerCase().includes(q)));
+    $('#fiN').textContent=`${shown.length} shown`;
+    const all=$('#fiAll');all.hidden=!shown.length;all.textContent=st.show==='open'?`Acknowledge the ${shown.length} shown`:`Reopen the ${shown.length} shown`;
+    $('#fiT').innerHTML=table([{h:'Severity',f:f=>`<span class="sev ${f.sev}">${f.sev}</span>`,v:f=>f.sev==='high'?0:1},{h:'Check',k:'kind'},{h:'Device',f:f=>devLink(f.ip),v:f=>f.host},
+      {h:'Detail',f:f=>esc(f.msg)+(isNew(f)?' <span class="pill warn" title="First seen '+esc(f.since)+'">new</span>':'')+(f.ack?`<div class="fi-note">Acknowledged ${esc(f.ack.at)}${f.ack.note?' · '+esc(f.ack.note):''}</div>`:''),v:f=>f.msg},
+      {h:'',f:f=>f.ack?`<button data-reopen="${esc(f.key)}">Reopen</button>`:`<button data-ack="${esc(f.key)}" title="Known and expected: move it out of the open list">Acknowledge</button>`}],
+      shown,{empty:st.show==='open'?(open.length?'No open finding matches the filters':'Nothing open'):'Nothing acknowledged'})};
+  const ack=async keys=>{const note=prompt(keys.length>1?`Acknowledge ${keys.length} findings. Note (optional), for example why they are expected:`:'Note (optional), for example why this is expected:','');
+    if(note===null)return;try{await api('/api/findings/ack',{method:'PUT',body:JSON.stringify({keys,note})});toast(keys.length>1?`${keys.length} findings acknowledged`:'Acknowledged');route()}catch(e){toast(e.message)}};
+  const reopen=async keys=>{try{for(const k of keys)await api('/api/findings/ack?key='+encodeURIComponent(k),{method:'DELETE'});toast(keys.length>1?`${keys.length} findings reopened`:'Reopened');route()}catch(e){toast(e.message)}};
+  $('#fiShow').onclick=e=>{const b=e.target.closest('button');if(b){st.show=b.dataset.s;draw()}};
+  $('#fiKind').onchange=draw;$('#fiSev').onchange=draw;$('#fiQ').oninput=draw;
+  $('#fiT').onclick=e=>{const a=e.target.closest('[data-ack]'),r=e.target.closest('[data-reopen]');if(a)ack([a.dataset.ack]);else if(r)reopen([r.dataset.reopen])};
+  $('#fiAll').onclick=()=>{const keys=shown.map(f=>f.key);if(st.show==='open')ack(keys);else if(confirm(`Reopen ${keys.length} findings?`))reopen(keys)};
+  draw();
+}
+
+const SEARCH_CAT={device:'Devices',interfaces:'Interfaces',vlans:'VLANs',trunks:'Trunks',ospf_interfaces:'OSPF interfaces',ospf_neighbors:'OSPF neighbours',arp:'ARP',routes:'Routes',vrrp:'VRRP',lldp_neighbors:'LLDP',sfp:'Optics',ipsec:'IPsec',sdwan:'SD-WAN',mac:'MAC tables'};
+async function vSearch(q){
+  await loadDevices();
+  let st={};try{st=JSON.parse(sessionStorage.getItem('nd-sf'))||{}}catch(e){}
+  const save=()=>{try{sessionStorage.setItem('nd-sf',JSON.stringify(st))}catch(e){}};
+  st.cats=st.cats||[];st.site=st.site||'';
+  view.innerHTML=`<h1>Search</h1><p class="sub">Searches every stored record: IPs, MACs, interface names, VLAN descriptions, routes, LLDP and the switches' MAC tables. An IP or MAC address is also traced to the switch port it is plugged into.</p>
+  <div class="bar"><input id="sq" value="${esc(q)}" placeholder="e.g. 192.0.2.  or  68:cc:ae  or  Camera" style="width:360px">
+    <select id="sSite" title="Only records of the devices at this site"><option value="">All sites</option></select><button id="sClear" hidden>Clear filters</button></div>
+  <div class="chips" id="sCats" style="margin:0 0 12px"></div><div id="sLoc"></div><div class="panel" id="sr"></div>`;
+  let seq=0;
+  const run=async()=>{const v=$('#sq').value.trim(),my=++seq;history.replaceState(null,'','#search/'+encodeURIComponent(v));
+    if(v.length<2){$('#sr').innerHTML='<div class="empty">Type at least 2 characters</div>';$('#sCats').innerHTML='';$('#sLoc').innerHTML='';return}
+    const u=new URLSearchParams({q:v,facets:1});if(st.cats.length)u.set('cat',st.cats.join(','));if(st.site)u.set('site',st.site);
+    let R;try{R=await api('/api/search?'+u)}catch(e){if(my===seq&&$('#sr'))$('#sr').innerHTML=`<div class="empty bad">${esc(e.message)}</div>`;return}
+    if(my!==seq||!$('#sr'))return;                                   // a later keystroke has already been answered
+    const gone=st.cats.filter(c=>!(c in R.categories));               // a filter left over from another search
+    if(gone.length||(st.site&&!(st.site in R.sites))){st.cats=st.cats.filter(c=>c in R.categories);if(!(st.site in R.sites))st.site='';save();return run()}
+    $('#sCats').innerHTML=Object.entries(R.categories).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`<button class="chip${st.cats.includes(c)?' on':''}" data-c="${esc(c)}" title="Show only ${esc(SEARCH_CAT[c]||c)}">${esc(SEARCH_CAT[c]||c)} <small>${n.toLocaleString()}</small></button>`).join('');
+    $('#sSite').innerHTML='<option value="">All sites</option>'+Object.entries(R.sites).sort((a,b)=>a[0].localeCompare(b[0])).map(([s,n])=>`<option value="${esc(s)}" ${st.site===s?'selected':''}>${esc(s)} (${n.toLocaleString()})</option>`).join('');
+    const filt=st.cats.length||st.site;$('#sClear').hidden=!filt;
+    $('#sr').innerHTML=`<p class="muted" style="margin-top:0">${R.hits.length.toLocaleString()}${R.capped?'+':''} shown of ${R.total.toLocaleString()} matches${filt?' · filtered':''}</p>`+
+      table([{h:'Type',f:h=>`<span class="pill">${esc(SEARCH_CAT[h.category]||h.category)}</span>`,v:h=>h.category},{h:'Device',f:h=>devLink(h.ip),v:h=>h.host},
+      {h:'Record',cls:'mono',f:h=>esc(Object.entries(h.data).filter(([k,v])=>k!=='ip'&&v!==''&&v!=null&&!['counts','added_at','updated_at'].includes(k)).map(([k,v])=>`${k}=${String(v).length>80?String(v).slice(0,80)+'…':v}`).join('  '))}],
+      R.hits,{empty:filt?'No matches with these filters':'No matches'});
+    // an address: where is it plugged in
+    const addr=/^\d{1,3}(\.\d{1,3}){3}$/.test(v)||/^([0-9a-f]{2}[:.-]?){5}[0-9a-f]{2}$/i.test(v)||/^([0-9a-f]{4}\.){2}[0-9a-f]{4}$/i.test(v);
+    if(!addr){$('#sLoc').innerHTML='';return}
+    try{const L=await api('/api/locate?q='+encodeURIComponent(v));if(my===seq&&$('#sLoc'))$('#sLoc').innerHTML=locHTML(L)}catch(e){if($('#sLoc'))$('#sLoc').innerHTML=''}};
+  $('#sCats').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const c=b.dataset.c;st.cats=st.cats.includes(c)?st.cats.filter(x=>x!==c):[...st.cats,c];save();run()};
+  $('#sSite').onchange=e=>{st.site=e.target.value;save();run()};
+  $('#sClear').onclick=()=>{st.cats=[];st.site='';save();run()};
+  let t;$('#sq').oninput=()=>{clearTimeout(t);t=setTimeout(run,250)};$('#sq').focus();run();
+}
+// "Where is 192.0.2.20?": ARP gives the MAC, the switches' MAC tables give the port
+function locHTML(L){
+  if(!L.macs.length&&!L.interfaces.length)return `<div class="panel loc"><h2>Where is ${esc(L.query)}?</h2><p class="muted" style="margin:0">Not in any stored ARP table${L.kind==='mac'?' or MAC table':''}. ARP tables come from the FortiGate poll (every 2 hours), MAC tables from the switch poll (${L.switches_with_tables} switches so far).</p></div>`;
+  return `<div class="panel loc"><h2>Where is ${esc(L.query)}?</h2>`+
+    L.interfaces.map(i=>`<p style="margin:0 0 6px">It is an address of ${devLink(i.ip)} itself, on interface <span class="mono">${esc(i.name)}</span>.</p>`).join('')+
+    L.macs.map(m=>{const b=m.seen.find(s=>s.likely),arp=[...new Set(m.arp.map(a=>`${a.host} ${a.interface||''}`.trim()))];
+      return `<div class="loc-m"><div><b class="mono">${esc(m.mac)}</b>${m.ips.length?' · '+m.ips.map(a=>`<span class="mono">${esc(a)}</span>`).join(', '):''}${arp.length?`<span class="muted"> · in the ARP table of ${esc(arp.slice(0,4).join(', '))}</span>`:''}</div>
+        ${b?`<p class="loc-best">Plugged into ${devLink(b.ip)} <b class="mono">${esc(b.port)}</b>${b.desc?` (${esc(b.desc)})`:''} · VLAN ${b.vlan}${b.on_port>1?` <span class="muted">· ${b.on_port} addresses on that port${b.lldp?', LLDP neighbour '+esc(b.lldp):''}</span>`:''} <span class="muted">· seen ${esc(b.at)}</span></p>`
+          :`<p class="muted" style="margin:6px 0 4px">Not learned on an access port of a polled switch (${L.switches_with_tables} MAC tables stored). It may sit behind an uplink, on a switch that is not polled, or be switched off.</p>`}
+        ${m.seen.length>1?`<details><summary>Also learned on ${m.seen.length-1} other port${m.seen.length>2?'s':''}</summary>${m.seen.filter(s=>!s.likely).map(s=>`<div class="muted">${devLink(s.ip)} <span class="mono">${esc(s.port)}</span> · ${s.on_port} addresses${s.desc?' · '+esc(s.desc):''}</div>`).join('')}</details>`:''}</div>`}).join('')+'</div>'}
+
+/* ---------- add / edit / import ---------- */
+let editing=null;
+function openAdd(d){editing=d||null;const f=$('#addForm');f.reset();$('#addTitle').textContent=d?`Edit ${d.host||d.ip}`:'Add device';
+  f.ip.readOnly=false;if(d)for(const k of ['ip','host','device_type','vendor','site','role','notes'])f[k].value=d[k]||'';addDlg.showModal()}
+$('#addForm').onsubmit=async e=>{e.preventDefault();const body=Object.fromEntries(new FormData(e.target));
+  try{if(editing){const r=await api('/api/device/'+encodeURIComponent(editing.ip),{method:'PUT',body:JSON.stringify(body)});
+      toast(r&&r.ip&&r.ip!==editing.ip?`Saved: ${editing.ip} is now ${r.ip}`:'Saved');
+      if(r&&r.ip&&r.ip!==editing.ip&&location.hash.includes(encodeURIComponent(editing.ip))){addDlg.close();location.hash=location.hash.replace(encodeURIComponent(editing.ip),encodeURIComponent(r.ip));return}}
+    else{await api('/api/devices',{method:'POST',body:JSON.stringify(body)});toast(`Added ${body.host||body.ip}`)}addDlg.close();route()}catch(err){toast(err.message)}};
+function openImport(){$('#impMsg').textContent='';impDlg.showModal()}
+async function doImport(file){$('#impMsg').textContent=`Importing ${file.name} (${(file.size/1048576).toFixed(1)} MB)…`;
+  try{const r=await api('/api/import',{method:'POST',headers:{'X-Filename':file.name},body:await file.text()});
+    $('#impMsg').innerHTML=`<span class="ok">Imported “${esc(r.scan_name)}”: ${r.devices} devices</span> · ${Object.entries(r.records).filter(([,n])=>n).map(([k,n])=>`${n} ${k}`).join(', ')}`;route()}
+  catch(err){$('#impMsg').innerHTML=`<span class="bad">${esc(err.message)}</span>`}}
+const drop=$('#drop');drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');if(e.dataTransfer.files[0])doImport(e.dataTransfer.files[0])};
+$('#impFile').onchange=e=>e.target.files[0]&&doImport(e.target.files[0]);
+$('#gsearch').onkeydown=e=>{if(e.key==='Enter')location.hash='#search/'+encodeURIComponent(e.target.value)};
+
+/* ---------- menu: as many pages as fit, the rest under "More" ---------- */
+if(CLOUD){document.body.classList.add('cloud');document.querySelectorAll('#nav a[href="#alerts"],#nav a[href="#export"]').forEach(a=>a.remove())}   // settings and downloads stay local
+const NAV=$('#nav'),NAVMORE=$('#navMore'),NAVPOP=$('#navPop'),NAVBTN=$('#navMoreBtn'),NAVLINKS=[...NAV.querySelectorAll('a')];
+NAVLINKS.forEach(a=>a.dataset.t=a.textContent);
+const curPage=()=>(location.hash.slice(1)||'overview').split('/')[0];
+function navState(){const p=curPage(),href='#'+(p==='device'?'devices':p);let hid=null;
+  NAVLINKS.forEach(a=>{const on=a.getAttribute('href')===href;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+    if(on&&a.parentNode===NAVPOP)hid=a});
+  // the open page sits under "More": the button carries its name, so the menu still says where you are
+  $('#navMoreTxt').textContent=hid?hid.dataset.t:'More';NAVBTN.classList.toggle('on',!!hid)}
+function fitNav(){
+  NAVLINKS.forEach(a=>NAV.insertBefore(a,NAVMORE));NAVMORE.hidden=true;closeNavPop();
+  const room=NAV.clientWidth,GAP=2,ws=NAVLINKS.map(a=>a.offsetWidth);
+  let n=NAVLINKS.length;
+  if(ws.reduce((s,w)=>s+w+GAP,-GAP)>room){NAVMORE.hidden=false;
+    const fits=k=>{   // k links in the row + the button at its widest (the longest name it may have to carry)
+      $('#navMoreTxt').textContent=NAVLINKS.slice(k).reduce((m,a)=>a.dataset.t.length>m.length?a.dataset.t:m,'More');NAVBTN.classList.add('on');
+      return ws.slice(0,k).reduce((s,w)=>s+w+GAP,0)+NAVMORE.offsetWidth<=room};
+    while(n>0&&!fits(n-1))n--;n=Math.max(0,n-1);
+    NAVLINKS.slice(n).forEach(a=>NAVPOP.appendChild(a))}
+  navState()}
+function closeNavPop(){if(NAVPOP.hidden)return;NAVPOP.hidden=true;NAVBTN.setAttribute('aria-expanded','false')}
+NAVBTN.onclick=e=>{e.stopPropagation();if(!NAVPOP.hidden){closeNavPop();return}
+  NAVPOP.hidden=false;NAVBTN.setAttribute('aria-expanded','true');const r=NAVBTN.getBoundingClientRect();
+  NAVPOP.style.top=(r.bottom+8)+'px';NAVPOP.style.left=Math.max(8,Math.min(r.left,innerWidth-NAVPOP.offsetWidth-8))+'px'};
+addEventListener('click',e=>{if(!NAVPOP.contains(e.target)||e.target.closest('a'))closeNavPop()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!NAVPOP.hidden){closeNavPop();NAVBTN.focus()}
+  // "/" jumps to the search box from anywhere, unless something is being typed
+  if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')&&!document.querySelector('dialog[open]')){e.preventDefault();$('#gsearch').focus()}});
+new ResizeObserver(fitNav).observe(NAV);
+
+/* ---------- router ---------- */
+// One page draws at a time. A page that was still loading when you moved on used to finish afterwards and
+// write into the new page (the Polling page showed "Cannot set properties of null" after Reports). Now a
+// new navigation waits for the running one, and only the latest of several quick clicks is drawn.
+let _routeSeq=0,_routeBusy=null;
+async function route(opt){const seq=++_routeSeq;
+  if(_routeBusy){await _routeBusy.catch(()=>{});if(seq!==_routeSeq)return}
+  _routeBusy=drawPage(opt&&opt.quiet);try{await _routeBusy}finally{_routeBusy=null}}
+async function drawPage(quiet){
+  const h=location.hash.slice(1)||'overview',[p,...rest]=h.split('/'),arg=decodeURIComponent(rest.join('/'));
+  navState();document.body.dataset.page=p;Live.pending=false;
+  const slow=quiet?0:setTimeout(()=>document.body.classList.add('loading'),150);
+  try{await ({overview:vOverview,devices:vDevices,device:()=>vDevice(arg),topology:()=>vTopology(),site:()=>vTopology(arg.split('/')[0]),store:vStore,console:()=>window.vConsole(),export:vExport,vlans:vVlans,optics:vOptics,findings:vFindings,polling:vPolling,history:vHistory,events:vEvents,reports:vReports,alerts:vAlerts,search:()=>vSearch(arg)}[p]||vOverview)();
+    Live.failed=false}
+  catch(e){view.innerHTML=`<div class="panel pagefail"><h2>This page could not load</h2><p class="bad">${esc(e.message)}</p>
+    <p class="muted">If NetDash is restarting, this page loads again by itself as soon as the server answers.</p><button class="primary" id="retryBtn">Try again</button></div>`;
+    $('#retryBtn').onclick=()=>route();Live.failed=true;setTimeout(liveTick,1000);
+    // the online copy answers "being updated" for the few seconds a new upload replaces a page: retry by itself
+    if(/being updated/i.test(e.message)){const h=location.hash;setTimeout(()=>{if(location.hash===h&&view.querySelector('.pagefail'))route()},4000)}}
+  finally{clearTimeout(slow);document.body.classList.remove('loading')}
+  const label=p==='device'?hostOf(arg):(NAVLINKS.find(a=>a.getAttribute('href')==='#'+p)||{dataset:{}}).dataset.t;
+  document.title=(label?label+' · ':'')+'NetDash';liveDraw();
+  // page enter: brief rise so the new view reads as a change of place, not a flicker
+  if(!quiet&&MOTION()&&p!=='device')gsap.from([...view.children],{opacity:0,y:10,duration:.35,stagger:.04,ease:'power2.out',clearProps:'opacity,transform'});
+}
+
+/* ---------- live: the header shows the poll state, and pages redraw when new data arrives ---------- */
+// /api/state is asked every 15 s (5 s while a poll runs). Its stamp changes when a poll or an import has
+// stored new data. Pages that are safe to redraw do so by themselves once nobody is typing, selecting or
+// has a dialog open, keeping scroll position, filters and table sorting. Elsewhere (the maps keep their own
+// zoom and selection) the indicator offers the refresh instead.
+const Live={s:null,stamp:null,pending:false,fails:0,failed:false,skew:0,touch:0,t:0};
+const LIVE_AUTO=new Set(['overview','devices','device','vlans','optics','findings','events','history']);
+const LIVE_OFFER=new Set(['site','reports']);   // redrawing would lose the zoom / reload the preview: offer it instead
+// (Core and Polling watch the poll themselves; the other pages do not show poll data)
+const ago=at=>{if(!at)return'';const s=Math.max(0,(Date.now()-Live.skew-new Date(at.replace(' ','T')))/1000);
+  return s<90?'just now':s<3600?`${Math.round(s/60)} min ago`:s<86400?`${Math.floor(s/3600)} h ${Math.round(s%3600/60)} min ago`:`${Math.floor(s/86400)} d ago`};
+function liveDraw(){const b=$('#live'),s=Live.s,set=(cls,html,tip)=>{b.className='live '+cls;$('#liveTxt').innerHTML=html;b.title=tip+'\nClick to reload this page now.'};
+  if(Live.fails>=2||(!s&&Live.fails))return set('err','Server not answering','NetDash did not answer the last checks. It is retried every few seconds.');
+  if(!s)return set('','Connecting','Connecting to the NetDash server');
+  if(CLOUD){const age=(Date.now()-s.epoch*1000)/60000,t=age<1.5?'just now':age<60?`${Math.round(age)} min ago`:age<1440?`${Math.floor(age/60)} h ago`:`${Math.floor(age/1440)} d ago`;
+    return set(Live.pending?'new':age>45?'part':'ok',Live.pending?'New data<span class="lt-long"> · reload</span>':`Cloud copy<span class="lt-long"> · uploaded</span> ${t}`,
+      `Read-only copy of the local NetDash, uploaded after each poll.\nLast upload: ${s.now} (local server time).${age>45?'\nNothing has arrived for a while: the local server may be off or cannot reach the internet.':''}`)}
+  const P=s.poll,F=s.fw,line=(n,x)=>`${n}: last ${x.last_end||'never'}${x.total?` (${x.ok}/${x.total} answered)`:''}, next ${x.running?'running now':x.next||'-'}`,
+    tip=`${line('Switch poll',P)}\n${line('Firewall poll',F)}`;
+  const tb=$('#pollToggleBtn'),isDesk=!CLOUD&&!/Android/i.test(navigator.userAgent)&&s.enabled;
+  if(tb){tb.hidden=!isDesk;if(isDesk){const act=!s.paused||P.running||F.running;tb.classList.toggle('paused',!act);
+    tb.innerHTML=act?'⏹ Stop<span class="lt-long"> polling</span>':'▶ Resume<span class="lt-long"> polling</span>';
+    tb.title=act?'Stop polling on this PC':'Resume automatic polling on this PC'}}
+  if(P.running||F.running)return set('run',`Polling<span class="lt-long"> ${P.running?'switches':'firewalls'}</span>…`,tip);
+  if(Live.pending)return set('new','New data<span class="lt-long"> · reload</span>',tip+'\nNew poll data has arrived since this page was drawn.');
+  if(s.paused)return set('part',`Poll stopped`,'Automatic polling is stopped on this PC.\n'+tip);
+  if(!s.enabled||!P.configured)return set('',`Live poll off`,(s.enabled?'No SSH credentials saved: add an account on the Polling page.':'The server was started with --no-poll.')+'\n'+tip);
+  const last=[P.last_end,F.last_end].filter(Boolean).sort().pop();
+  if(!last)return set('','Waiting for the first poll',tip);
+  const miss=P.total-P.ok;
+  set(miss>0?'part':'ok',`<span class="lt-long">Updated </span>${ago(last)}${miss>0?` · ${miss} not reached`:''}`,tip)}
+function liveIdle(){const a=document.activeElement;
+  return !document.hidden&&!_routeBusy&&!document.querySelector('dialog[open]')&&!(a&&view.contains(a)&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))
+    &&getSelection().isCollapsed&&Date.now()-Live.touch>6000&&!view.querySelector('.hchart:not(:empty)')}
+async function liveTick(){clearTimeout(Live.t);
+  if(!document.hidden){
+    try{const s=await api('/api/state');Live.skew=Date.now()-new Date(s.now.replace(' ','T'));
+      const back=Live.fails>0;Live.fails=0;
+      if(Live.stamp!==null&&s.stamp!==Live.stamp&&(LIVE_AUTO.has(curPage())||LIVE_OFFER.has(curPage())))Live.pending=true;
+      Live.stamp=s.stamp;Live.s=s;
+      const busy=s.poll.running||s.fw.running;
+      if(back&&Live.failed&&view.querySelector('.pagefail'))route();                           // the server is back: load the page that failed
+      else if(Live.pending&&!busy&&LIVE_AUTO.has(curPage())&&liveIdle())await refreshView()}   // a finished poll: redraw quietly
+    catch(e){Live.fails++}
+    liveDraw()}
+  Live.t=setTimeout(liveTick,Live.fails?3000:Live.s&&(Live.s.poll.running||Live.s.fw.running)?5000:15000)}
+// redraw the open page with fresh data, leaving the reader where they were
+async function refreshView(){
+  const y=scrollY,SCR='.tw,.ev-wrap,pre.cfg',keep=[...view.querySelectorAll('input[id],select[id]')].filter(e=>e.type!=='file').map(e=>[e.id,e.type==='checkbox'?e.checked:e.value]),
+    sorts=[...view.querySelectorAll('table')].map(t=>{const th=t.querySelector('th[data-s]');return th?[[...th.parentNode.children].indexOf(th),th.dataset.s]:null}),
+    scr=[...view.querySelectorAll(SCR)].map(e=>e.scrollTop);
+  view.style.minHeight=view.offsetHeight+'px';window.ND_QUIET=true;
+  try{await route({quiet:true})}finally{window.ND_QUIET=false}
+  keep.forEach(([id,v])=>{const e=document.getElementById(id);if(!e)return;
+    if(e.type==='checkbox'){if(e.checked!==v){e.checked=v;e.dispatchEvent(new Event('change',{bubbles:true}))}}
+    else if(e.value!==v){e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}});
+  setTimeout(()=>{[...view.querySelectorAll('table')].forEach((t,i)=>{const s=sorts[i],th=s&&t.querySelectorAll('th')[s[0]];if(!th||th.dataset.s)return;th.click();if(s[1]==='d')th.click()});
+    [...view.querySelectorAll(SCR)].forEach((e,i)=>{if(scr[i])e.scrollTop=scr[i]});
+    view.style.minHeight='';scrollTo(0,y)},60)}
+['pointerdown','keydown','wheel'].forEach(ev=>addEventListener(ev,()=>{Live.touch=Date.now()},{passive:true,capture:true}));
+$('#live').onclick=()=>{route();liveTick()};
+if($('#pollToggleBtn'))$('#pollToggleBtn').onclick=async()=>{const b=$('#pollToggleBtn'),s=Live.s||{};b.disabled=true;
+  const act=!s.paused||(s.poll&&s.poll.running)||(s.fw&&s.fw.running);
+  try{await api(act?'/api/poll/pause':'/api/poll/resume',{method:'POST',body:'{}'});
+    toast(act?'Polling stopped on this PC':'Automatic polling resumed on this PC');
+    await liveTick();if(curPage()==='polling')route({quiet:true})}catch(e){toast(e.message)}finally{b.disabled=false}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)liveTick()});
+setInterval(liveDraw,20000);   // keeps "3 min ago" moving between checks
+
+addEventListener('hashchange',()=>route());fitNav();route();liveTick();
+</script>
+</body>
+</html>
