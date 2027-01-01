@@ -4,9 +4,13 @@ Version 1 put the jobs you do one switch at a time into a single desktop app. **
 
 It also installs as an **AI skill**, so you can ask those questions in plain words.
 
-[![NetDash tour, 1 minute](docs/img/map.jpg)](https://github.com/mohammedark56/fortiswitch-ops-console/raw/main/docs/netdash-tour.mp4)
+https://github.com/user-attachments/assets/6aa6aecd-2484-419d-9bcc-f8782e4f43df
 
-**[Watch the 1-minute tour](https://github.com/mohammedark56/fortiswitch-ops-console/raw/main/docs/netdash-tour.mp4)** (no sound). Every device in it is simulated.
+How it works, in 79 seconds with music. Every device in it is made up. The same video is on the [project page](https://mohammedark56.github.io/fortiswitch-ops-console/).
+
+This is the real thing, running on the simulated network from `demo/`:
+
+![The NetDash map page](docs/img/map.jpg)
 
 ## What is in this repository
 
