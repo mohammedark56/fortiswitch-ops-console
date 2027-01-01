@@ -1,6 +1,10 @@
 # FortiSwitch Operations Console 2.0, with NetDash
 
-Version 1 put the jobs you do one switch at a time into a single desktop app. **Version 2 adds NetDash**: the same idea, always on and in your browser. It polls your **Fortinet FortiSwitch** and FortiGate devices over SSH with read-only commands, and shows the whole network on one page: what is down, which fibre went dark, where a device is plugged in and what changed.
+**All the information about your network in one place, with every configuration ready to export.**
+
+NetDash reads every **Fortinet FortiSwitch** and FortiGate you have over SSH, with read-only commands, and keeps what it finds: inventory, ports, VLANs, neighbours, addresses, light levels, events and full configurations. Search it, see it on a map, follow what changed, or export all of it in one file.
+
+Version 1 put the jobs you do one switch at a time into a single desktop app. Version 2 adds NetDash: the same idea, always on and in your browser.
 
 It also installs as an **AI skill**, so you can ask those questions in plain words.
 
@@ -56,10 +60,15 @@ Use an account with a read-only admin profile. NetDash polls switches every 15 m
 | **Events, Alerts** | What changed between two polls, with optional notifications |
 | **Search** | Any address, name or description. An IP or MAC address is traced to the port it is plugged into |
 | **Polling** | The result for every switch, the log, and the **accounts** used to log in |
-| **Reports, Export, Store** | A health report as PDF (needs Microsoft Edge), the data as JSON, and a parts list |
+| **Export** | Everything NetDash knows as one JSON file, including the full configuration of each device. It can be imported into another NetDash |
+| **Reports, Store** | A health report as PDF (needs Microsoft Edge), and a parts list |
 | **Console** | SSH to a switch in the browser. This is the one page that can change a device; every line typed is logged |
 
 ### See it
+
+**Export everything, configs included.** Choose what you want and download it as one file. Configurations contain encrypted passwords, so keep that file private.
+
+![The Export page](docs/img/export.jpg)
 
 **Follow a VLAN.** Type a VLAN number and its path lights up. Pink trunks carry it, amber ones are held back by spanning tree, and red means only one end allows it. Here VLAN 30 never reaches WH-ACC-SW-03.
 
