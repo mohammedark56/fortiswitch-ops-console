@@ -51,9 +51,13 @@ figure img{display:block;width:100%;height:auto;border-radius:6px}
 h3{margin:0 0 12px}
 ul{margin:0;padding-left:1.1em}li{margin:0 0 10px;max-width:62ch}
 li::marker{color:var(--soft)}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:52px 36px;margin-top:60px}
+.shots img{aspect-ratio:16/9;object-fit:cover;object-position:top left}
+.shots figcaption{padding-top:16px}.shots h3{font-size:1.35rem;margin:0 0 6px}.shots p{margin:0;color:var(--soft)}
+figure a{display:block}
 footer{margin-top:96px;background:var(--ink);color:#c8d0da;padding:40px 0;font-size:.95rem}
 footer p{max-width:80ch}
-@media(max-width:820px){.run path{d:path("M132 0 C132 70 330 20 440 46 S540 60 540 92")}.two{grid-template-columns:1fr;gap:28px}.ports{grid-template-columns:repeat(12,1fr)}.ports i:nth-child(n+13){display:none}section{padding-top:64px}.hero{padding-top:36px}.run{height:64px}}
+@media(max-width:820px){.shots{grid-template-columns:1fr;gap:40px}.run path{d:path("M132 0 C132 70 330 20 440 46 S540 60 540 92")}.two{grid-template-columns:1fr;gap:28px}.ports{grid-template-columns:repeat(12,1fr)}.ports i:nth-child(n+13){display:none}section{padding-top:64px}.hero{padding-top:36px}.run{height:64px}}
 </style>
 </head>
 <body>
@@ -68,10 +72,23 @@ footer p{max-width:80ch}
   <p class="under">How it works, in 79 seconds with music. Every switch in it is made up.</p>
 </div>
 
-<section class="in">
-  <h2>What you see every day</h2>
-  <p>The map, drawn by NetDash itself. This is the simulated network, and the red link is its broken fibre.</p>
-  <figure><img src="img/map.jpg" width="1440" height="810" loading="lazy" alt="The NetDash map page with seven switches and one red link"></figure>
+<section class="in" id="features">
+  <h2>Follow a VLAN</h2>
+  <p>Type a VLAN number and its path lights up. Pink trunks carry it, amber ones are held back by spanning tree, and red means only one end allows it. Here VLAN 30 never reaches WH-ACC-SW-03.</p>
+  <figure><a href="img/vlan-path.jpg"><img src="img/vlan-path.jpg" width="1600" height="803" loading="lazy" alt="Map of six switches with the path of VLAN 30 lit, and a note that the VLAN is split into two parts"></a></figure>
+  <div class="shots">
+    <figure><a href="img/where-is-it.jpg"><img src="img/where-is-it.jpg" width="1600" height="583" loading="lazy" alt="NetDash: Find any device"></a><figcaption><h3>Find any device</h3><p>Type an IP or MAC address and NetDash names the switch, the port and the VLAN.</p></figcaption></figure>
+    <figure><a href="img/vlans.jpg"><img src="img/vlans.jpg" width="1600" height="883" loading="lazy" alt="NetDash: Search every VLAN"></a><figcaption><h3>Search every VLAN</h3><p>Every VLAN, its name on each switch, and where it exists. Names that differ are highlighted.</p></figcaption></figure>
+    <figure><a href="img/fibre-history.jpg"><img src="img/fibre-history.jpg" width="1600" height="833" loading="lazy" alt="NetDash: Fibre history"></a><figcaption><h3>Fibre history</h3><p>When each fibre went dark, when it came back, and for how long. Up to 90 days.</p></figcaption></figure>
+    <figure><a href="img/events.jpg"><img src="img/events.jpg" width="1600" height="883" loading="lazy" alt="NetDash: Events"></a><figcaption><h3>Events</h3><p>Everything that changed between two polls, with a list of what keeps going up and down.</p></figcaption></figure>
+    <figure><a href="img/findings.jpg"><img src="img/findings.jpg" width="1600" height="600" loading="lazy" alt="NetDash: Findings"></a><figcaption><h3>Findings</h3><p>Open problems in one list. Acknowledge the ones you already know about.</p></figcaption></figure>
+    <figure><a href="img/ports.jpg"><img src="img/ports.jpg" width="1600" height="883" loading="lazy" alt="NetDash: Every port"></a><figcaption><h3>Every port</h3><p>The front panel as it is now, with the VLANs, trunks and spanning tree state of each port.</p></figcaption></figure>
+    <figure><a href="img/config-changes.jpg"><img src="img/config-changes.jpg" width="1600" height="667" loading="lazy" alt="NetDash: Configuration changes"></a><figcaption><h3>Configuration changes</h3><p>A copy is kept each time a configuration changes, and you can see exactly which lines.</p></figcaption></figure>
+    <figure><a href="img/optics.jpg"><img src="img/optics.jpg" width="1600" height="883" loading="lazy" alt="NetDash: Light levels"></a><figcaption><h3>Light levels</h3><p>Receive and transmit power of every optic, with weak and dark ones marked.</p></figcaption></figure>
+    <figure><a href="img/reports.jpg"><img src="img/reports.jpg" width="1600" height="633" loading="lazy" alt="NetDash: Reports"></a><figcaption><h3>Reports</h3><p>A network report and a fibre report from the last poll, ready to save as PDF.</p></figcaption></figure>
+    <figure><a href="img/map.jpg"><img src="img/map.jpg" width="1440" height="810" loading="lazy" alt="NetDash: the map, with one red link"></a><figcaption><h3>The map</h3><p>Drawn from what the switches say about their neighbours. The red link is the broken fibre.</p></figcaption></figure>
+  </div>
+  <p class="under">Select a picture to see it full size. All of them show the simulated network.</p>
 </section>
 
 <section class="in two">
