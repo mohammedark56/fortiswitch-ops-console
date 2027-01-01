@@ -8,9 +8,7 @@ https://github.com/user-attachments/assets/6aa6aecd-2484-419d-9bcc-f8782e4f43df
 
 How it works, in 79 seconds with music. Every device in it is made up. The same video is on the [project page](https://mohammedark56.github.io/fortiswitch-ops-console/).
 
-This is the real thing, running on the simulated network from `demo/`:
-
-![The NetDash map page](docs/img/map.jpg)
+**[See pictures of every feature](#see-it)**
 
 ## What is in this repository
 
@@ -61,7 +59,25 @@ Use an account with a read-only admin profile. NetDash polls switches every 15 m
 | **Reports, Export, Store** | A health report as PDF (needs Microsoft Edge), the data as JSON, and a parts list |
 | **Console** | SSH to a switch in the browser. This is the one page that can change a device; every line typed is logged |
 
+### See it
+
+**Follow a VLAN.** Type a VLAN number and its path lights up. Pink trunks carry it, amber ones are held back by spanning tree, and red means only one end allows it. Here VLAN 30 never reaches WH-ACC-SW-03.
+
+![Follow a VLAN](docs/img/vlan-path.jpg)
+
+|  |  |
+|---|---|
+| ![Find any device](docs/img/where-is-it.jpg)<br>**Find any device.** Type an IP or MAC address and NetDash names the switch, the port and the VLAN. | ![Search every VLAN](docs/img/vlans.jpg)<br>**Search every VLAN.** Every VLAN, its name on each switch, and where it exists. Names that differ are highlighted. |
+| ![Fibre history](docs/img/fibre-history.jpg)<br>**Fibre history.** When each fibre went dark, when it came back, and for how long. Up to 90 days. | ![Events](docs/img/events.jpg)<br>**Events.** Everything that changed between two polls, with a list of what keeps going up and down. |
+| ![Findings](docs/img/findings.jpg)<br>**Findings.** Open problems in one list. Acknowledge the ones you already know about. | ![Every port](docs/img/ports.jpg)<br>**Every port.** The front panel as it is now, with the VLANs, trunks and spanning tree state of each port. |
+| ![Configuration changes](docs/img/config-changes.jpg)<br>**Configuration changes.** A copy is kept each time a configuration changes, and you can see exactly which lines. | ![Light levels](docs/img/optics.jpg)<br>**Light levels.** Receive and transmit power of every optic, with weak and dark ones marked. |
+| ![Reports](docs/img/reports.jpg)<br>**Reports.** A network report and a fibre report from the last poll, ready to save as PDF. | ![The map](docs/img/map.jpg)<br>**The map.** NetDash draws it from what the switches say about their neighbours. The red link is the broken fibre. |
+
+All pictures show the simulated network from `demo/`.
+
 ### More than one login
+
+![Poll accounts](docs/img/accounts.jpg)
 
 Some switches use a different account. On **Polling**, **Poll accounts**, add one and limit it to a network such as `10.1.2.0/24`, or allow it everywhere.
 
